@@ -28,9 +28,9 @@ This project participates in **[Winter of Code Social (WOCS)](https://woc.codeso
 
 1. Read [`README.md`](README.md) (including the [Medical Disclaimer](README.md#medical-disclaimer)).
 2. Set up the project locally using the steps below.
-3. Confirm `npm run build` passes on your machine before making changes.
+3. Run `npm test` and confirm `npm run build` passes on your machine before making changes.
 
-> **Tooling note:** There is currently **no automated test runner** configured in this repo. While `package.json` defines `"lint": "eslint ."`, `eslint` and an ESLint config are not yet installed in `devDependencies`. Use `npm run build` to verify your changes before opening a PR (note that `next.config.mjs` currently sets `ignoreBuildErrors: true` and `ignoreDuringBuilds: true`, so you may also run `npx tsc --noEmit` to inspect TypeScript issues).
+> **Tooling note:** `npm test` runs the unit tests with Vitest. While `package.json` defines `"lint": "eslint ."`, `eslint` and an ESLint config are not yet installed in `devDependencies`. The Next.js build ignores TypeScript errors (`next.config.mjs` sets `ignoreBuildErrors: true`), so you may also run `npx tsc --noEmit` to inspect TypeScript issues.
 
 ## 4. Local Setup
 

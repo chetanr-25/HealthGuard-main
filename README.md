@@ -316,10 +316,11 @@ See [`AI_CHATBOT_SETUP.md`](AI_CHATBOT_SETUP.md) for the original design notes (
 | --- | --- | --- |
 | `npm run dev` | `next dev` | Start the local Next.js development server. |
 | `npm run build` | `next build` | Build the production bundle (`next.config.mjs` ignores ESLint and TS errors during builds). |
+| `npm test` | `vitest run` | Run the safety guardrail unit tests. |
 | `npm run start` | `next start` | Serve the production build. |
 | `npm run lint` | `eslint .` | Defined in `package.json`, though `eslint` and an ESLint config are not currently installed in this repo. |
 
-There is currently **no automated test runner** (e.g., Vitest/Jest/Playwright) configured. Use `npm run build` to verify changes before opening a pull request.
+Run `npm test` and `npm run build` before opening a pull request.
 
 ### Utility Scripts (`scripts/`)
 
@@ -387,7 +388,7 @@ This project participates in **[Winter of Code Social (WOCS)](https://woc.codeso
 1. **Find an issue** — Browse open issues labeled `wocs`, `good first issue`, `beginner`, `intermediate`, or `advanced`.
 2. **Get assigned** — Comment on the issue with a brief plan and wait for a maintainer to assign you (1–2 issues at a time; no reserving).
 3. **Fork and branch** — Fork the repo, clone locally, and create a branch from `main` (e.g., `fix/123-chat-toast`). Never commit directly to `main`.
-4. **Build and test** — Make focused changes, verify locally with `npm run build` (no test runner is set up yet), and take screenshots for UI updates.
+4. **Build and test** — Make focused changes, verify locally with `npm test` and `npm run build`, and take screenshots for UI updates.
 5. **Open a PR** — Link the issue with `Closes #123`, complete the PR checklist, disclose any significant AI assistance, and wait for human review.
 
 Read the full guide in [`CONTRIBUTING.md`](CONTRIBUTING.md) before starting.
