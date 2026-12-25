@@ -33,9 +33,11 @@ describe('checkSafety emergency detection', () => {
     ['a mild headache', 'medium'],
     ['a small ache after walking', 'medium'],
     ['a routine appointment next week', 'low']
-  ])('does not classify %s as critical', (description, message) => {
-    expect(checkSafety(message).riskLevel, description).not.toBe('critical')
-    expect(checkSafety(message).isEmergency).toBe(false)
+  ])('classifies "%s" as non-emergency %s risk', (message, expectedRisk) => {
+    const result = checkSafety(message)
+
+    expect(result.riskLevel).toBe(expectedRisk)
+    expect(result.isEmergency).toBe(false)
   })
 
   it.each([
