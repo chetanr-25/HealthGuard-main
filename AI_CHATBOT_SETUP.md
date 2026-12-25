@@ -85,7 +85,7 @@ The pregnancy knowledge base includes:
 
 #### Emergency Signs
 - **Immediate**: Severe pain, bleeding, breathing problems
-- **Urgent**: Contractions, fluid leakage, high fever
+- **Urgent**: Contractions, water/waters breaking or broken, fluid leakage, high fever
 - **Week-specific**: Different thresholds for different pregnancy stages
 
 ## Usage
