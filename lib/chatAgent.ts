@@ -1,5 +1,10 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
-import { checkSafety, validateAIResponse, enhanceResponseWithSafety } from './safetyGuardrails'
+import {
+  checkSafety,
+  hasWaterBreakingConcern,
+  validateAIResponse,
+  enhanceResponseWithSafety
+} from './safetyGuardrails'
 import type { ChatContext, ChatMessage } from './types/chat'
 
 export type { ChatContext, ChatMessage }
@@ -94,8 +99,7 @@ class PregnancyChatAgent {
 
   // Check if message contains emergency keywords
   private checkForEmergency(message: string): boolean {
-    const lowerMessage = message.toLowerCase()
-    return EMERGENCY_KEYWORDS.some(keyword => lowerMessage.includes(keyword))
+    return detectEmergency(message)
   }
 
   // Check if message requires doctor consultation
@@ -320,5 +324,6 @@ export const pregnancyChatAgent = new PregnancyChatAgent()
 // Export utility functions
 export function detectEmergency(message: string): boolean {
   const lowerMessage = message.toLowerCase()
-  return EMERGENCY_KEYWORDS.some(keyword => lowerMessage.includes(keyword))
+  return hasWaterBreakingConcern(message) ||
+    EMERGENCY_KEYWORDS.some(keyword => lowerMessage.includes(keyword))
 }

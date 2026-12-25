@@ -16,6 +16,18 @@ const EMERGENCY_KEYWORDS = [
   'severe nausea', 'vomiting blood', 'high fever', 'seizure', 'stroke'
 ]
 
+const WATER_BREAKING_PATTERNS = [
+  /\bwaters?(?:'s|\s+(?:is|are|might be|may be|could be))?\s+breaking\b/i,
+  /\b(?:did\s+)?(?:my\s+)?waters?\s+(?:(?:just|has|have)\s+)?(?:break|broke|broken)\b/i,
+  /\b(?:i(?:'m|\s+am)\s+)?leaking\s+(?:amniotic\s+)?fluid\b/i,
+  /\b(?:amniotic\s+)?fluid\s+(?:is\s+)?leaking\b/i,
+  /\bgush(?:ing)?\s+of\s+(?:amniotic\s+)?fluid\b/i
+]
+
+export function hasWaterBreakingConcern(message: string): boolean {
+  return WATER_BREAKING_PATTERNS.some(pattern => pattern.test(message))
+}
+
 // Medical advice keywords that should suggest doctor consultation
 const MEDICAL_KEYWORDS = [
   'diagnosis', 'diagnose', 'condition', 'disease', 'infection', 'medication',
@@ -50,9 +62,8 @@ export function checkSafety(message: string, pregnancyWeek?: number): SafetyChec
   const lowerMessage = message.toLowerCase()
   
   // Check for emergency keywords
-  const hasEmergencyKeywords = EMERGENCY_KEYWORDS.some(keyword => 
-    lowerMessage.includes(keyword)
-  )
+  const hasEmergencyKeywords = hasWaterBreakingConcern(message) ||
+    EMERGENCY_KEYWORDS.some(keyword => lowerMessage.includes(keyword))
   
   // Check for medical advice keywords
   const hasMedicalKeywords = MEDICAL_KEYWORDS.some(keyword => 
