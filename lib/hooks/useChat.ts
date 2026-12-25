@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useCallback } from 'react'
-import { pregnancyChatAgent, ChatMessage, ChatContext } from '@/lib/chatAgent'
+import { useState, useCallback, useRef, useEffect } from 'react'
+import type { ChatMessage, ChatHistoryItem, ChatStreamEvent } from '@/lib/types/chat'
+import { useUserProfile } from './useUserProfile'
 
 // Extended ChatMessage interface for the hook
 interface ExtendedChatMessage extends ChatMessage {
@@ -9,7 +10,6 @@ interface ExtendedChatMessage extends ChatMessage {
   isEmergency?: boolean
   requiresDoctor?: boolean
 }
-import { useUserProfile } from './useUserProfile'
 
 export function useChat() {
   const { profile } = useUserProfile()
@@ -17,6 +17,13 @@ export function useChat() {
   const [isLoading, setIsLoading] = useState(false)
   const [suggestedQuestions, setSuggestedQuestions] = useState<string[]>([])
   const [isEmergency, setIsEmergency] = useState(false)
+  const abortControllerRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort()
+    }
+  }, [])
 
   // Initialize chat with welcome message
   const initializeChat = useCallback(() => {
@@ -35,7 +42,7 @@ I can provide information about:
 Remember, I'm here for educational purposes only. Always consult your healthcare provider for medical concerns.`,
       timestamp: new Date()
     }
-    
+
     setMessages([welcomeMessage])
     setSuggestedQuestions([
       "What should I eat in week 24?",
@@ -46,59 +53,206 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
     setIsEmergency(false)
   }, [])
 
-  // Send message (using sync method)
+  // Send message via authenticated streaming /api/chat
   const sendMessage = useCallback(async (content: string) => {
-    if (!content.trim() || isLoading) return
+    const trimmed = content.trim()
+    if (!trimmed || isLoading) return
 
     const userMessage: ExtendedChatMessage = {
       id: Date.now().toString(),
       role: 'user',
-      content: content.trim(),
+      content: trimmed,
       timestamp: new Date()
     }
 
-    setMessages(prev => [...prev, userMessage])
+    const assistantId = (Date.now() + 1).toString()
+    const historyPayload: ChatHistoryItem[] = messages
+      .filter((msg) => msg.id !== 'welcome' && msg.content.trim().length > 0)
+      .slice(-12)
+      .map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+      }))
+
+    abortControllerRef.current?.abort()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
+    setMessages((prev) => [...prev, userMessage])
     setIsLoading(true)
 
     try {
-      const context: ChatContext = {
-        pregnancyWeek: profile?.pregnancy_week || undefined,
-        language: 'English',
-        conversationHistory: messages
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: trimmed,
+          pregnancyWeek: profile?.pregnancyWeek ?? undefined,
+          language: 'English',
+          conversationHistory: historyPayload,
+        }),
+        signal: controller.signal,
+      })
+
+      if (!response.ok) {
+        let errorText = 'I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.'
+        if (response.status === 401) {
+          errorText = 'Please sign in to continue using the AI pregnancy assistant.'
+        } else if (response.status === 429) {
+          const retryAfter = response.headers.get('Retry-After')
+          errorText = retryAfter
+            ? `You are sending messages too quickly. Please wait ${retryAfter} seconds before trying again.`
+            : 'You are sending messages too quickly. Please wait a moment before trying again.'
+        } else if (response.status === 400 || response.status === 413) {
+          errorText = 'Your message could not be processed. Please shorten your message and try again.'
+        }
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: assistantId,
+            role: 'assistant',
+            content: errorText,
+            timestamp: new Date(),
+          },
+        ])
+        return
       }
 
-      const response = await pregnancyChatAgent.processMessage(content.trim(), context)
-      
-      const assistantMessage: ExtendedChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: response.response,
-        timestamp: new Date(),
-        isEmergency: response.isEmergency,
-        requiresDoctor: response.requiresDoctor
+      if (!response.body) {
+        throw new Error('Empty response stream')
       }
 
-      setMessages(prev => [...prev, assistantMessage])
-      setSuggestedQuestions(response.suggestedQuestions)
-      setIsEmergency(response.isEmergency)
+      // Add placeholder assistant message that fills incrementally as deltas arrive
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: 'assistant',
+          content: '',
+          timestamp: new Date(),
+        },
+      ])
 
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      const applyEvent = (event: ChatStreamEvent) => {
+        if (event.type === 'meta') {
+          setIsEmergency(event.isEmergency)
+          setSuggestedQuestions(event.suggestedQuestions)
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantId
+                ? {
+                    ...msg,
+                    isEmergency: event.isEmergency,
+                    requiresDoctor: event.requiresDoctor,
+                  }
+                : msg
+            )
+          )
+        } else if (event.type === 'delta') {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantId
+                ? { ...msg, content: msg.content + event.text }
+                : msg
+            )
+          )
+        } else if (event.type === 'error') {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantId
+                ? {
+                    ...msg,
+                    content: msg.content || event.error,
+                  }
+                : msg
+            )
+          )
+        }
+      }
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n\n')
+        buffer = lines.pop() ?? ''
+
+        for (const frame of lines) {
+          const dataLine = frame
+            .split('\n')
+            .find((line) => line.startsWith('data: '))
+          if (!dataLine) continue
+
+          try {
+            const parsed = JSON.parse(dataLine.slice(6)) as ChatStreamEvent
+            applyEvent(parsed)
+          } catch {
+            // Ignore malformed SSE frame
+          }
+        }
+      }
+
+      if (buffer.trim()) {
+        const dataLine = buffer
+          .split('\n')
+          .find((line) => line.startsWith('data: '))
+        if (dataLine) {
+          try {
+            const parsed = JSON.parse(dataLine.slice(6)) as ChatStreamEvent
+            applyEvent(parsed)
+          } catch {
+            // Ignore trailing incomplete frame
+          }
+        }
+      }
     } catch (error) {
-      console.error('Error processing message:', error)
-      const errorMessage: ExtendedChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.',
-        timestamp: new Date()
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return
       }
-      setMessages(prev => [...prev, errorMessage])
+      setMessages((prev) => {
+        const hasAssistant = prev.some((msg) => msg.id === assistantId)
+        if (hasAssistant) {
+          return prev.map((msg) =>
+            msg.id === assistantId && !msg.content
+              ? {
+                  ...msg,
+                  content:
+                    'I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.',
+                }
+              : msg
+          )
+        }
+        return [
+          ...prev,
+          {
+            id: assistantId,
+            role: 'assistant',
+            content:
+              'I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.',
+            timestamp: new Date(),
+          },
+        ]
+      })
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+      }
       setIsLoading(false)
     }
-  }, [messages, isLoading, profile?.pregnancy_week])
+  }, [messages, isLoading, profile?.pregnancyWeek])
 
-
-  // Clear chat history
+  // Clear chat history and abort any in-flight request
   const clearChat = useCallback(() => {
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
     setMessages([])
     setSuggestedQuestions([])
     setIsEmergency(false)
@@ -107,7 +261,7 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
 
   // Add message manually (for testing)
   const addMessage = useCallback((message: ExtendedChatMessage) => {
-    setMessages(prev => [...prev, message])
+    setMessages((prev) => [...prev, message])
   }, [])
 
   return {
@@ -118,6 +272,6 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
     sendMessage,
     clearChat,
     addMessage,
-    initializeChat
+    initializeChat,
   }
 }

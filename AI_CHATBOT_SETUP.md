@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the AI educational chatbot system integrated into the HealthGuard AI Education page. The chatbot provides pregnancy-related education, nutrition advice, exercise guidance, and general wellness information using Google Gemini. The current chat flow imports the AI agent from the client-side chat hook (`lib/hooks/useChat.ts` → `lib/chatAgent.ts`). The `/api/test-ai` endpoint also uses the configured Gemini API key. Moving the UI chat flow to server-side handling is tracked separately in Issue #8.
+This document describes the AI educational chatbot system integrated into the HealthGuard AI Education page. The chatbot provides pregnancy-related education, nutrition advice, exercise guidance, and general wellness information using Google Gemini via the authenticated, rate-limited server-side `POST /api/chat` endpoint (`app/api/chat/route.ts` → `lib/chatAgent.ts`). The `/api/test-ai` endpoint is also authenticated and rate-limited and uses the server-side `GEMINI_API_KEY`.
 
 ## Features
 
@@ -33,13 +33,11 @@ This document describes the AI educational chatbot system integrated into the He
 
 ### Core Components
 
-#### 1. Chat Agent (`lib/chatAgent.ts`)
-- **Gemini Integration**: Uses Google Gemini with the `GEMINI_API_KEY` environment variable.
-- **Current Integration**: Imported by `lib/hooks/useChat.ts` for the current chat flow.
-- **RAG Implementation**: Retrieves relevant knowledge from the pregnancy database.
-- **Safety Integration**: Incorporates safety guardrails and emergency detection.
-
-The current client-side import is documented for transparency. Moving the UI chat flow to server-side handling is tracked in Issue #8.
+#### 1. Chat Agent (`lib/chatAgent.ts`) & API Route (`app/api/chat/route.ts`)
+- **Server-Side Gemini Integration**: Uses Google Gemini (`gemini-2.5-flash`) exclusively on the server via `GEMINI_API_KEY`.
+- **Authenticated Streaming Endpoint**: `lib/hooks/useChat.ts` streams responses from `POST /api/chat` (protected by Clerk `auth()`, Zod validation, and Supabase atomic RPC rate limiting).
+- **RAG Implementation**: Retrieves relevant knowledge from the pregnancy database into `systemInstruction`.
+- **Safety Integration**: Runs pre-stream emergency detection and post-stream response validation (`validateAIResponse` + `enhanceResponseWithSafety`).
 
 #### 2. Safety Guardrails (`lib/safetyGuardrails.ts`)
 - **Emergency Detection**: Identifies critical medical situations
@@ -174,9 +172,9 @@ OPENAI_API_KEY=your_openai_api_key
 - Emergency situations trigger immediate alerts
 
 ### Data Privacy
-- Chat history stored locally (not sent to external services)
-- Feedback data anonymized
-- No personal health data transmitted
+- Chat requests are authenticated with Clerk and sent only to the server-side `POST /api/chat` route (which forwards the prompt context and recent conversation turns to Google Gemini).
+- Patient messages, tokens, and sensitive health details are never logged server-side.
+- Feedback data is stored locally (`localStorage`) without sensitive health data.
 
 ### Content Moderation
 - AI responses validated for safety
@@ -205,14 +203,14 @@ OPENAI_API_KEY=your_openai_api_key
 ### Common Issues
 
 1. **Chat not loading**:
-   - Check that `GEMINI_API_KEY` is configured on the server
-   - Verify network connectivity
-   - Check browser console for errors
+   - Check that `GEMINI_API_KEY`, `CLERK_SECRET_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are configured on the server
+   - Verify the user is signed in with Clerk (`401` otherwise) and `database/migration_add_rate_limits.sql` is applied (`503` otherwise)
+   - Check network connectivity and browser console for errors
 
 2. **AI responses failing**:
-   - Verify the server-side `GEMINI_API_KEY` configuration
+   - Verify the server-side `GEMINI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` configuration
    - Check Google AI Studio quota and API limits
-   - Review error logs
+   - Review server error logs (raw provider errors are never returned to clients)
 
 3. **Safety alerts not triggering**:
    - Verify safety guardrails configuration

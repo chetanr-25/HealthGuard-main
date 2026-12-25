@@ -1,26 +1,27 @@
+import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-export function middleware(request: NextRequest) {
-  const token = request.cookies.get('token')?.value // Or whatever your auth cookie name is
+export default clerkMiddleware(async (_auth, request: NextRequest) => {
   const { pathname } = request.nextUrl
 
-  // Example Protected Route Logic:
-  // If a user tries to access dashboard or profile without a token, redirect to login
-  if (!token && (pathname.startsWith('/dashboard') || pathname.startsWith('/profile'))) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  // Preserve existing route behavior for non-API routes
+  if (pathname.startsWith('/dashboard') || pathname.startsWith('/profile')) {
+    const token = request.cookies.get('token')?.value
+    if (!token) {
+      return NextResponse.redirect(new URL('/login', request.url))
+    }
   }
 
   return NextResponse.next()
-}
+})
 
-// Fixed and optimized matcher config for Vercel
+// Match existing protected routes plus /api/* so Clerk auth() works in Route Handlers
 export const config = {
-  // Only apply the middleware to these specific routes
-  // This completely bypasses the problematic Vercel edge regex engine
   matcher: [
     '/dashboard/:path*',
     '/profile/:path*',
-    '/admin/:path*'
+    '/admin/:path*',
+    '/api/:path*',
   ],
 }

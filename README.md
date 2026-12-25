@@ -241,12 +241,13 @@ Note that `useRealtimeVitalSigns` also subscribes to `vital_signs`, though it fi
 | `CLERK_SECRET_KEY` | Yes | Clerk server secret key (referenced in `FIX_CONSOLE_ERRORS.md` and required by `@clerk/nextjs`). |
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL, read in `lib/supabase.ts` and `scripts/seed-demo-data.ts`. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anonymous/public key, read in `lib/supabase.ts` and `scripts/seed-demo-data.ts`. |
-| `GEMINI_API_KEY` | Yes (for AI features) | Google Gemini API key read by `lib/chatAgent.ts`, `lib/aiAgent.ts`, and `lib/smartReminderAgent.ts`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes (for API rate limiting) | Server-only Supabase service-role key read in `lib/server/supabaseAdmin.ts` for atomic RPC rate limiting. Never expose via `NEXT_PUBLIC_*`. |
+| `GEMINI_API_KEY` | Yes (for AI features) | Google Gemini API key read server-side by `app/api/chat`, `app/api/test-ai`, and `lib/` AI agents. |
 | `OPENAI_API_KEY` | Optional | OpenAI API key read by `app/api/test-simple/route.ts` (`gpt-4o` via `@langchain/openai`). |
 | `DEMO_SEED_KEY` | Optional | Bearer token required by `POST /api/seed-demo-data` when `NODE_ENV !== 'development'`. |
 
 > [!WARNING]
-> Do **not** store secret API keys in `NEXT_PUBLIC_*` variables. The chatbot test route uses the server-side `GEMINI_API_KEY`; `OPENAI_API_KEY` is only used by `POST /api/test-simple`.
+> Do **not** store secret API keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CLERK_SECRET_KEY`) in `NEXT_PUBLIC_*` variables. `POST /api/chat` and `POST /api/test-ai` use server-side `GEMINI_API_KEY`; `POST /api/test-simple` uses server-side `OPENAI_API_KEY`.
 
 ## Database Setup
 
@@ -255,6 +256,7 @@ Note that `useRealtimeVitalSigns` also subscribes to `vital_signs`, though it fi
 3. If you are upgrading an older database that already has the base tables, run these incremental migrations as needed:
    - [`database/migration_add_user_columns.sql`](database/migration_add_user_columns.sql) — adds `profile_complete`, `onboarding_completed`, and `last_assessment_date` to `users`.
    - [`database/migration_add_smart_suggestions.sql`](database/migration_add_smart_suggestions.sql) — creates `smart_suggestions`, enables RLS on it, adds policies, and creates indexes.
+   - [`database/migration_add_rate_limits.sql`](database/migration_add_rate_limits.sql) — creates `rate_limits` (with RLS enabled and no public policies) and the atomic `consume_rate_limit` RPC for API rate limiting.
 
 ### Tables Summary
 

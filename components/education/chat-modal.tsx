@@ -21,7 +21,6 @@ import {
   Heart,
   Trash2
 } from 'lucide-react'
-import { detectEmergency } from '@/lib/chatAgent'
 import { useChat } from '@/lib/hooks/useChat'
 import { submitChatFeedback, getChatFeedback } from '@/lib/feedback'
 import { useUserProfile } from '@/lib/hooks/useUserProfile'
@@ -81,12 +80,7 @@ export function ChatModal({ open, onClose }: ChatModalProps) {
     const message = inputValue.trim()
     setInputValue('')
 
-    // Check for emergency
-    if (detectEmergency(message)) {
-      setShowEmergencyAlert(true)
-    }
-
-    // Send message using the chat hook
+    // Send message using the chat hook (server-side emergency detection updates isEmergency)
     await sendMessage(message)
   }
 
