@@ -170,7 +170,7 @@ Note that `useRealtimeVitalSigns` also subscribes to `vital_signs`, though it fi
 
 ## Prerequisites
 
-- **Node.js**: No `engines` field is defined in `package.json`; `@types/node` is `^22`, so Node.js 20 LTS or 22 LTS is recommended. <!-- TODO: confirm exact required Node version -->
+- **Node.js**: Node.js `20.19.0` or newer in the 20.x line, or `22.12.0` or newer in the 22.x line, is required by Vite (used by the Vitest test runner). Node.js 22 LTS is recommended.
 - **npm**: Included with Node.js. Note that `.npmrc` sets `legacy-peer-deps=true` to handle peer dependency resolution (e.g., React 19 compatibility).
 - **Accounts & API keys**:
   - [Clerk](https://clerk.com/) application for authentication
