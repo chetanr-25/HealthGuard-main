@@ -2,16 +2,36 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useUser } from '@clerk/nextjs'
-import { smartReminderAgent, SmartSuggestion } from '../smartReminderAgent'
-import { medicationAnalytics, AdherencePattern } from '../medicationAnalytics'
+import type { AdherenceInsight, AdherencePattern, SmartSuggestion } from '@/lib/types/health'
 
 export interface SmartReminderState {
   suggestions: SmartSuggestion[]
   patterns: AdherencePattern[]
-  insights: any[]
+  insights: AdherenceInsight[]
   loading: boolean
   error: string | null
   lastUpdated: Date | null
+}
+
+async function readErrorMessage(response: Response, fallback: string): Promise<string> {
+  if (response.status === 401) {
+    return 'Please sign in to view smart medication reminders.'
+  }
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('Retry-After')
+    return retryAfter
+      ? `Too many requests. Please wait ${retryAfter} seconds before trying again.`
+      : 'Too many requests. Please wait a moment before trying again.'
+  }
+  try {
+    const data = await response.json()
+    if (typeof data?.error === 'string' && data.error.length > 0) {
+      return data.error
+    }
+  } catch {
+    // Ignore non-JSON error body
+  }
+  return fallback
 }
 
 export function useSmartReminders() {
@@ -22,113 +42,136 @@ export function useSmartReminders() {
     insights: [],
     loading: false,
     error: null,
-    lastUpdated: null
+    lastUpdated: null,
   })
 
-  // Generate new suggestions
+  // Generate new suggestions via authenticated server endpoint
   const generateSuggestions = useCallback(async () => {
     if (!user?.id) return
 
-    setState(prev => ({ ...prev, loading: true, error: null }))
+    setState((prev) => ({ ...prev, loading: true, error: null }))
 
     try {
-      const [suggestions, patterns, insights] = await Promise.all([
-        smartReminderAgent.generateSmartSuggestions(user.id),
-        medicationAnalytics.getAllMedicationPatterns(user.id, 30),
-        smartReminderAgent.generateAdherenceInsights(user.id)
-      ])
+      const response = await fetch('/api/smart-reminders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ days: 30 }),
+      })
 
-      // Save new suggestions to database
-      await Promise.all(
-        suggestions.map(suggestion => smartReminderAgent.saveSuggestion(suggestion))
-      )
+      if (!response.ok) {
+        throw new Error(await readErrorMessage(response, 'Failed to generate suggestions'))
+      }
 
-      setState(prev => ({
+      const data = await response.json()
+      setState((prev) => ({
         ...prev,
-        suggestions,
-        patterns,
-        insights,
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
+        patterns: Array.isArray(data.patterns) ? data.patterns : [],
+        insights: Array.isArray(data.insights) ? data.insights : [],
         loading: false,
-        lastUpdated: new Date()
+        lastUpdated: new Date(),
       }))
     } catch (error) {
-      console.error('Error generating suggestions:', error)
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         loading: false,
-        error: error instanceof Error ? error.message : 'Failed to generate suggestions'
+        error: error instanceof Error ? error.message : 'Failed to generate suggestions',
       }))
     }
   }, [user?.id])
 
-  // Load existing suggestions
+  // Load existing suggestions via authenticated server endpoint
   const loadSuggestions = useCallback(async () => {
     if (!user?.id) return
 
-    setState(prev => ({ ...prev, loading: true, error: null }))
+    setState((prev) => ({ ...prev, loading: true, error: null }))
 
     try {
-      const [suggestions, patterns, insights] = await Promise.all([
-        smartReminderAgent.getPendingSuggestions(user.id),
-        medicationAnalytics.getAllMedicationPatterns(user.id, 30),
-        smartReminderAgent.generateAdherenceInsights(user.id)
-      ])
+      const response = await fetch('/api/smart-reminders', {
+        method: 'GET',
+      })
 
-      setState(prev => ({
+      if (!response.ok) {
+        throw new Error(await readErrorMessage(response, 'Failed to load suggestions'))
+      }
+
+      const data = await response.json()
+      setState((prev) => ({
         ...prev,
-        suggestions,
-        patterns,
-        insights,
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
+        patterns: Array.isArray(data.patterns) ? data.patterns : [],
+        insights: Array.isArray(data.insights) ? data.insights : [],
         loading: false,
-        lastUpdated: new Date()
+        lastUpdated: new Date(),
       }))
     } catch (error) {
-      console.error('Error loading suggestions:', error)
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         loading: false,
-        error: error instanceof Error ? error.message : 'Failed to load suggestions'
+        error: error instanceof Error ? error.message : 'Failed to load suggestions',
       }))
     }
   }, [user?.id])
 
   // Accept a suggestion
-  const acceptSuggestion = useCallback(async (suggestionId: string) => {
-    try {
-      await smartReminderAgent.updateSuggestionStatus(suggestionId, 'accepted')
-      
-      setState(prev => ({
-        ...prev,
-        suggestions: prev.suggestions.filter(s => s.id !== suggestionId)
-      }))
+  const acceptSuggestion = useCallback(
+    async (suggestionId: string) => {
+      try {
+        const response = await fetch('/api/smart-reminders', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ suggestionId, status: 'accepted' }),
+        })
 
-      // Regenerate suggestions after accepting one
-      setTimeout(() => {
-        generateSuggestions()
-      }, 1000)
-    } catch (error) {
-      console.error('Error accepting suggestion:', error)
-      setState(prev => ({
-        ...prev,
-        error: error instanceof Error ? error.message : 'Failed to accept suggestion'
-      }))
-    }
-  }, [generateSuggestions])
+        if (!response.ok) {
+          throw new Error(await readErrorMessage(response, 'Failed to accept suggestion'))
+        }
+
+        setState((prev) => ({
+          ...prev,
+          suggestions: prev.suggestions.filter((s) => s.id !== suggestionId),
+        }))
+
+        setTimeout(() => {
+          generateSuggestions()
+        }, 1000)
+      } catch (error) {
+        setState((prev) => ({
+          ...prev,
+          error: error instanceof Error ? error.message : 'Failed to accept suggestion',
+        }))
+      }
+    },
+    [generateSuggestions]
+  )
 
   // Dismiss a suggestion
   const dismissSuggestion = useCallback(async (suggestionId: string) => {
     try {
-      await smartReminderAgent.updateSuggestionStatus(suggestionId, 'dismissed')
-      
-      setState(prev => ({
+      const response = await fetch('/api/smart-reminders', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ suggestionId, status: 'dismissed' }),
+      })
+
+      if (!response.ok) {
+        throw new Error(await readErrorMessage(response, 'Failed to dismiss suggestion'))
+      }
+
+      setState((prev) => ({
         ...prev,
-        suggestions: prev.suggestions.filter(s => s.id !== suggestionId)
+        suggestions: prev.suggestions.filter((s) => s.id !== suggestionId),
       }))
     } catch (error) {
-      console.error('Error dismissing suggestion:', error)
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
-        error: error instanceof Error ? error.message : 'Failed to dismiss suggestion'
+        error: error instanceof Error ? error.message : 'Failed to dismiss suggestion',
       }))
     }
   }, [])
@@ -140,31 +183,39 @@ export function useSmartReminders() {
         overallAdherence: 0,
         totalMedications: 0,
         averageStreak: 0,
-        needsAttention: 0
+        needsAttention: 0,
       }
     }
 
-    const overallAdherence = state.patterns.reduce((sum, p) => sum + p.adherenceRate, 0) / state.patterns.length
-    const averageStreak = state.patterns.reduce((sum, p) => sum + p.streakDays, 0) / state.patterns.length
-    const needsAttention = state.patterns.filter(p => p.adherenceRate < 80).length
+    const overallAdherence =
+      state.patterns.reduce((sum, p) => sum + p.adherenceRate, 0) / state.patterns.length
+    const averageStreak =
+      state.patterns.reduce((sum, p) => sum + p.streakDays, 0) / state.patterns.length
+    const needsAttention = state.patterns.filter((p) => p.adherenceRate < 80).length
 
     return {
       overallAdherence,
       totalMedications: state.patterns.length,
       averageStreak,
-      needsAttention
+      needsAttention,
     }
   }, [state.patterns])
 
   // Get suggestions by priority
-  const getSuggestionsByPriority = useCallback((priority: 'high' | 'medium' | 'low') => {
-    return state.suggestions.filter(s => s.priority === priority)
-  }, [state.suggestions])
+  const getSuggestionsByPriority = useCallback(
+    (priority: 'high' | 'medium' | 'low') => {
+      return state.suggestions.filter((s) => s.priority === priority)
+    },
+    [state.suggestions]
+  )
 
   // Get suggestions by type
-  const getSuggestionsByType = useCallback((type: SmartSuggestion['type']) => {
-    return state.suggestions.filter(s => s.type === type)
-  }, [state.suggestions])
+  const getSuggestionsByType = useCallback(
+    (type: SmartSuggestion['type']) => {
+      return state.suggestions.filter((s) => s.type === type)
+    },
+    [state.suggestions]
+  )
 
   // Check if suggestions are stale (older than 7 days)
   const areSuggestionsStale = useCallback(() => {
@@ -189,6 +240,6 @@ export function useSmartReminders() {
     getAdherenceSummary,
     getSuggestionsByPriority,
     getSuggestionsByType,
-    areSuggestionsStale
+    areSuggestionsStale,
   }
 }

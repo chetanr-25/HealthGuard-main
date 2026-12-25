@@ -15,7 +15,7 @@ import {
   AlertTriangle,
   Info
 } from 'lucide-react'
-import { SmartSuggestion } from '@/lib/smartReminderAgent'
+import type { SmartSuggestion } from '@/lib/types/health'
 
 interface AISuggestionCardsProps {
   suggestions: SmartSuggestion[]

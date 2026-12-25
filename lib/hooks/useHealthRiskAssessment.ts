@@ -5,7 +5,7 @@ import { useUserProfile } from './useUserProfile'
 import { useVitalSigns } from './useVitalSigns'
 import { useMedications } from './useMedications'
 import { useEmergencyContacts } from './useEmergencyContacts'
-import { healthRiskAgent, RiskAssessment, HealthDataInput } from '@/lib/aiAgent'
+import type { RiskAssessment, HealthDataInput } from '@/lib/types/health'
 
 interface AssessmentCache {
   assessment: RiskAssessment
@@ -128,7 +128,31 @@ export function useHealthRiskAssessment() {
       setError(null)
 
       const healthData = prepareHealthData()
-      const assessmentResult = await healthRiskAgent.assessHealthRisk(healthData)
+      const response = await fetch('/api/health-risk-assessment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(healthData),
+      })
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Please sign in to run a health risk assessment.')
+        }
+        if (response.status === 429) {
+          const retryAfter = response.headers.get('Retry-After')
+          throw new Error(
+            retryAfter
+              ? `Too many requests. Please wait ${retryAfter} seconds before trying again.`
+              : 'Too many requests. Please wait a moment before trying again.'
+          )
+        }
+        throw new Error('Failed to run health assessment')
+      }
+
+      const data = await response.json()
+      const assessmentResult: RiskAssessment = data.assessment
       
       setAssessment(assessmentResult)
       setLastAssessmentDate(new Date())

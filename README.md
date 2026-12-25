@@ -242,7 +242,7 @@ Note that `useRealtimeVitalSigns` also subscribes to `vital_signs`, though it fi
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL, read in `lib/supabase.ts` and `scripts/seed-demo-data.ts`. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anonymous/public key, read in `lib/supabase.ts` and `scripts/seed-demo-data.ts`. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes (for API rate limiting) | Server-only Supabase service-role key read in `lib/server/supabaseAdmin.ts` for atomic RPC rate limiting. Never expose via `NEXT_PUBLIC_*`. |
-| `GEMINI_API_KEY` | Yes (for AI features) | Google Gemini API key read server-side by `app/api/chat`, `app/api/test-ai`, and `lib/` AI agents. |
+| `GEMINI_API_KEY` | Yes (for AI features) | Google Gemini API key read server-side by `app/api/chat`, `app/api/health-risk-assessment`, `app/api/smart-reminders`, `app/api/test-ai`, and `lib/` AI agents. |
 | `OPENAI_API_KEY` | Optional | OpenAI API key read by `app/api/test-simple/route.ts` (`gpt-4o` via `@langchain/openai`). |
 | `DEMO_SEED_KEY` | Optional | Bearer token required by `POST /api/seed-demo-data` when `NODE_ENV !== 'development'`. |
 

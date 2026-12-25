@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
-import { medicationAnalytics, AdherencePattern, SmartSuggestion } from './medicationAnalytics'
-import { supabase } from './supabase'
+import type { AdherenceInsight, AdherencePattern, SmartSuggestion } from './types/health'
+
+export type { AdherenceInsight, AdherencePattern, SmartSuggestion }
 
 export interface ReminderOptimization {
   medicationId: string
@@ -10,45 +11,36 @@ export interface ReminderOptimization {
   expectedImprovement: number
 }
 
-export interface AdherenceInsight {
-  medicationId: string
-  insight: string
-  recommendation: string
-  priority: 'low' | 'medium' | 'high'
-}
-
 class SmartReminderAgent {
-  private genAI: GoogleGenerativeAI
-  private model: any
+  private genAI: GoogleGenerativeAI | null = null
 
-  constructor() {
-    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '')
-    this.model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
+  private getModel() {
+    const apiKey = process.env.GEMINI_API_KEY
+    if (!apiKey) {
+      throw new Error('GEMINI_API_KEY is not configured')
+    }
+    if (!this.genAI) {
+      this.genAI = new GoogleGenerativeAI(apiKey)
+    }
+    return this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
   }
 
-  // Generate smart suggestions based on adherence patterns
-  async generateSmartSuggestions(userId: string): Promise<SmartSuggestion[]> {
-    try {
-      const patterns = await medicationAnalytics.getAllMedicationPatterns(userId, 30)
-      const suggestions: SmartSuggestion[] = []
+  // Generate smart suggestions from already-authorized adherence patterns
+  async generateSmartSuggestionsFromPatterns(patterns: AdherencePattern[]): Promise<SmartSuggestion[]> {
+    const suggestions: SmartSuggestion[] = []
 
-      for (const pattern of patterns) {
-        const medicationSuggestions = await this.analyzePatternAndSuggest(pattern)
-        suggestions.push(...medicationSuggestions)
-      }
-
-      // Sort by priority and estimated improvement
-      return suggestions.sort((a, b) => {
-        const priorityOrder = { high: 3, medium: 2, low: 1 }
-        if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
-          return priorityOrder[b.priority] - priorityOrder[a.priority]
-        }
-        return b.estimatedImprovement - a.estimatedImprovement
-      })
-    } catch (error) {
-      console.error('Error generating smart suggestions:', error)
-      return []
+    for (const pattern of patterns) {
+      const medicationSuggestions = await this.analyzePatternAndSuggest(pattern)
+      suggestions.push(...medicationSuggestions)
     }
+
+    return suggestions.sort((a, b) => {
+      const priorityOrder = { high: 3, medium: 2, low: 1 }
+      if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+        return priorityOrder[b.priority] - priorityOrder[a.priority]
+      }
+      return b.estimatedImprovement - a.estimatedImprovement
+    })
   }
 
   // Analyze individual medication pattern and generate suggestions
@@ -199,104 +191,44 @@ Provide 2-3 specific, actionable suggestions to improve adherence. Focus on:
 Format as JSON array with: title, description, reasoning, action, priority (low/medium/high), estimatedImprovement (percentage)
 `
 
-      const result = await this.model.generateContent(prompt)
+      const result = await this.getModel().generateContent(prompt)
       const content = result.response.text()
 
       // Parse AI response
       const jsonMatch = content.match(/\[[\s\S]*\]/)
       if (!jsonMatch) {
-        console.warn('No valid JSON found in AI response')
         return []
       }
 
       const aiSuggestions = JSON.parse(jsonMatch[0])
-      
+
       return aiSuggestions.map((suggestion: any, index: number) => ({
         id: `ai-suggestion-${pattern.medicationId}-${index}`,
         medicationId: pattern.medicationId,
         type: 'dose_scheduling' as const,
-        title: suggestion.title,
-        description: suggestion.description,
-        reasoning: suggestion.reasoning,
-        action: suggestion.action,
-        priority: suggestion.priority || 'medium',
-        estimatedImprovement: suggestion.estimatedImprovement || 10,
+        title: String(suggestion.title || 'Medication Schedule Tip'),
+        description: String(suggestion.description || ''),
+        reasoning: String(suggestion.reasoning || ''),
+        action: String(suggestion.action || 'Review reminder schedule'),
+        priority: suggestion.priority === 'high' || suggestion.priority === 'low' ? suggestion.priority : 'medium',
+        estimatedImprovement: Number(suggestion.estimatedImprovement) || 10,
         createdAt: new Date().toISOString(),
         status: 'pending' as const
       }))
-    } catch (error) {
-      console.error('Error generating AI suggestions:', error)
+    } catch {
       return []
     }
   }
 
-  // Save suggestion to database
-  async saveSuggestion(suggestion: SmartSuggestion): Promise<void> {
-    const { error } = await supabase
-      .from('smart_suggestions')
-      .insert([suggestion])
-
-    if (error) {
-      console.error('Error saving suggestion:', error)
-      throw error
-    }
-  }
-
-  // Get pending suggestions for a user
-  async getPendingSuggestions(userId: string): Promise<SmartSuggestion[]> {
-    const { data: suggestions, error } = await supabase
-      .from('smart_suggestions')
-      .select('*')
-      .eq('status', 'pending')
-      .in('medication_id', 
-        await this.getUserMedicationIds(userId)
-      )
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.error('Error fetching suggestions:', error)
+  // Generate adherence insights from already-authorized patterns
+  generateAdherenceInsightsFromPatterns(patterns: AdherencePattern[]): AdherenceInsight[] {
+    if (patterns.length === 0) {
       return []
     }
 
-    return suggestions || []
-  }
-
-  // Update suggestion status
-  async updateSuggestionStatus(suggestionId: string, status: 'accepted' | 'dismissed'): Promise<void> {
-    const { error } = await supabase
-      .from('smart_suggestions')
-      .update({ status })
-      .eq('id', suggestionId)
-
-    if (error) {
-      console.error('Error updating suggestion status:', error)
-      throw error
-    }
-  }
-
-  // Get user's medication IDs
-  private async getUserMedicationIds(userId: string): Promise<string[]> {
-    const { data: medications, error } = await supabase
-      .from('medications')
-      .select('id')
-      .eq('user_id', userId)
-
-    if (error) {
-      console.error('Error fetching user medications:', error)
-      return []
-    }
-
-    return medications?.map(med => med.id) || []
-  }
-
-  // Generate adherence insights
-  async generateAdherenceInsights(userId: string): Promise<AdherenceInsight[]> {
-    const patterns = await medicationAnalytics.getAllMedicationPatterns(userId, 30)
     const insights: AdherenceInsight[] = []
-
-    // Overall adherence insight
     const overallAdherence = patterns.reduce((sum, p) => sum + p.adherenceRate, 0) / patterns.length
-    
+
     if (overallAdherence >= 90) {
       insights.push({
         medicationId: 'overall',
@@ -320,7 +252,6 @@ Format as JSON array with: title, description, reasoning, action, priority (low/
       })
     }
 
-    // Individual medication insights
     patterns.forEach(pattern => {
       if (pattern.adherenceRate < 70) {
         insights.push({
