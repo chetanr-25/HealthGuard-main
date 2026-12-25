@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import test from 'node:test'
 import { NextRequest } from 'next/server'
+import { test } from 'vitest'
 import { createHealthRiskPostHandler } from '../lib/server/healthRiskHandler'
 import {
   createSmartRemindersHandlers,
