@@ -13,6 +13,7 @@ const sampleVitalSigns = [
   {
     type: 'blood_pressure',
     value: 120,
+    diastolic: 80,
     unit: 'mmHg',
     status: 'normal',
     timestamp: new Date().toISOString()
@@ -98,7 +99,7 @@ const sampleEmergencyContacts = [
 // SQL INSERT statements (replace USER_ID with actual user ID)
 const generateInsertStatements = (userId: string) => {
   const vitalSignsSQL = sampleVitalSigns.map(vs => 
-    `INSERT INTO vital_signs (user_id, type, value, unit, timestamp, status) VALUES ('${userId}', '${vs.type}', ${vs.value}, '${vs.unit}', '${vs.timestamp}', '${vs.status}');`
+    `INSERT INTO vital_signs (user_id, type, value, diastolic, unit, timestamp, status) VALUES ('${userId}', '${vs.type}', ${vs.value}, ${vs.diastolic ?? 'NULL'}, '${vs.unit}', '${vs.timestamp}', '${vs.status}');`
   ).join('\n')
 
   const medicationsSQL = sampleMedications.map(med => 

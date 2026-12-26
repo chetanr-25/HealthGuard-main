@@ -39,7 +39,7 @@ export function useVitalSigns() {
 
   // Add vital sign
   const addVitalSign = async (vitalSign: Omit<VitalSignInsert, 'user_id'>) => {
-    if (!user) return
+    if (!user) throw new Error('User not loaded') // returning would look like a successful save
 
     try {
       setError(null)

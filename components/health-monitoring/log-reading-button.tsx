@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { LogReadingModal } from "./log-reading-modal"
+import { LogVitalSignModal } from "./log-vital-sign-modal"
 
 export function LogReadingButton() {
   const [isOpen, setIsOpen] = useState(false)
@@ -18,7 +18,7 @@ export function LogReadingButton() {
         <Plus className="h-6 w-6" />
       </Button>
 
-      <LogReadingModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      <LogVitalSignModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   )
 }

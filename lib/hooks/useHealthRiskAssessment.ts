@@ -79,7 +79,7 @@ export function useHealthRiskAssessment() {
         heartRate: latestHeartRate?.value,
         bloodPressure: latestBloodPressure?.value ? {
           systolic: latestBloodPressure.value,
-          diastolic: latestBloodPressure.value * 0.7 // Estimate diastolic
+          diastolic: latestBloodPressure.diastolic
         } : undefined,
         weight: latestWeight?.value,
         temperature: latestTemperature?.value,

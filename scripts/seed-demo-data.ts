@@ -106,14 +106,7 @@ function generateVitalSignsHistory() {
     vitalSigns.push({
       type: 'blood_pressure',
       value: 115 + Math.random() * 10, // systolic
-      unit: 'mmHg',
-      timestamp: new Date(date.setHours(8, 0, 0, 0)).toISOString(),
-      status: 'normal',
-    })
-    
-    vitalSigns.push({
-      type: 'blood_pressure',
-      value: 70 + Math.random() * 8, // diastolic
+      diastolic: 70 + Math.random() * 8,
       unit: 'mmHg',
       timestamp: new Date(date.setHours(8, 0, 0, 0)).toISOString(),
       status: 'normal',

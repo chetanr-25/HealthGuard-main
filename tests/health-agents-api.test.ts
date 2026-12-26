@@ -33,8 +33,8 @@ const sampleHealthPayload = {
   vitals: {
     heartRate: 82,
     bloodPressure: { systolic: 118, diastolic: 76 },
-    weight: 145,
-    temperature: 98.6,
+    weight: 65.8,
+    temperature: 37,
     lastUpdated: '2026-12-25T10:00:00.000Z',
   },
   medications: [

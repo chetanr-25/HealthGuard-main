@@ -50,6 +50,7 @@ export interface Database {
           user_id: string
           type: string
           value: number
+          diastolic: number | null
           unit: string
           timestamp: string
           status: string
@@ -60,6 +61,7 @@ export interface Database {
           user_id: string
           type: string
           value: number
+          diastolic?: number | null
           unit: string
           timestamp: string
           status: string
@@ -70,6 +72,7 @@ export interface Database {
           user_id?: string
           type?: string
           value?: number
+          diastolic?: number | null
           unit?: string
           timestamp?: string
           status?: string

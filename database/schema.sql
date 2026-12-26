@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS vital_signs (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     type TEXT NOT NULL CHECK (type IN ('blood_pressure', 'heart_rate', 'weight', 'temperature', 'blood_sugar', 'oxygen_saturation')),
-    value DECIMAL(10,2) NOT NULL,
+    value DECIMAL(10,2) NOT NULL, -- systolic when type is 'blood_pressure'
+    diastolic DECIMAL(10,2), -- only for 'blood_pressure'; NULL on older rows
     unit TEXT NOT NULL,
     timestamp TIMESTAMP WITH TIME ZONE NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('normal', 'elevated', 'high', 'low', 'critical')),

@@ -115,7 +115,11 @@ export function HealthStatsGrid() {
             <div className="space-y-4">
               <div>
                 <div className="text-2xl font-bold text-foreground">
-                  {loading ? "..." : latestBloodPressure?.value?.toString() || "N/A"}
+                  {loading
+                    ? "..."
+                    : latestBloodPressure
+                      ? `${latestBloodPressure.value}/${latestBloodPressure.diastolic ?? "—"}`
+                      : "N/A"}
                 </div>
                 <p className="text-xs text-muted-foreground">mmHg</p>
               </div>

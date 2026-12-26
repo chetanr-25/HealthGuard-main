@@ -15,7 +15,7 @@ export type RiskAssessment = z.infer<typeof RiskAssessmentSchema>
 export interface HealthDataInput {
   vitals: {
     heartRate?: number
-    bloodPressure?: { systolic: number; diastolic: number }
+    bloodPressure?: { systolic: number; diastolic?: number | null } // missing on older readings
     weight?: number
     temperature?: number
     lastUpdated: string

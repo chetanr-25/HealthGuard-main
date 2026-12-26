@@ -129,13 +129,20 @@ Be thorough but concise. Prioritize safety and always recommend professional med
       recentSymptoms
     } = healthData
 
+    const bp = vitals.bloodPressure
+    const bloodPressure = !bp
+      ? 'Not provided'
+      : bp.diastolic == null
+        ? `${bp.systolic} systolic (diastolic not recorded)`
+        : `${bp.systolic}/${bp.diastolic}`
+
     return `Please analyze the following health data for pregnancy risk assessment:
 
 VITAL SIGNS:
 - Heart Rate: ${vitals.heartRate || 'Not provided'} bpm
-- Blood Pressure: ${vitals.bloodPressure ? `${vitals.bloodPressure.systolic}/${vitals.bloodPressure.diastolic}` : 'Not provided'} mmHg
-- Weight: ${vitals.weight || 'Not provided'} lbs
-- Temperature: ${vitals.temperature || 'Not provided'}°F
+- Blood Pressure: ${bloodPressure} mmHg
+- Weight: ${vitals.weight || 'Not provided'} kg
+- Temperature: ${vitals.temperature || 'Not provided'}°C
 - Last Updated: ${vitals.lastUpdated}
 
 PREGNANCY INFORMATION:

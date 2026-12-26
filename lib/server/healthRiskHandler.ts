@@ -17,15 +17,15 @@ const HEALTH_RISK_WINDOW_SECONDS = 60
 
 const healthDataSchema = z.object({
   vitals: z.object({
-    heartRate: z.number().min(20).max(250).optional(),
+    heartRate: z.number().min(20).max(300).optional(),
     bloodPressure: z
       .object({
         systolic: z.number().min(40).max(300),
-        diastolic: z.number().min(20).max(200),
+        diastolic: z.number().min(20).max(200).nullish(), // missing on older readings
       })
       .optional(),
     weight: z.number().min(20).max(1000).optional(),
-    temperature: z.number().min(85).max(115).optional(),
+    temperature: z.number().min(25).max(45).optional(), // °C
     lastUpdated: z.string().trim().min(1).max(64),
   }),
   medications: z
@@ -79,7 +79,7 @@ async function defaultEnrichHealthData(
     const [{ data: vitals }, { data: medications }] = await Promise.all([
       supabase
         .from('vital_signs')
-        .select('type, value, timestamp')
+        .select('type, value, diastolic, timestamp')
         .eq('user_id', user.id)
         .order('timestamp', { ascending: false })
         .limit(20),
@@ -90,10 +90,14 @@ async function defaultEnrichHealthData(
         .limit(50),
     ])
 
-    const latestByType = new Map<string, { value: number; timestamp: string }>()
+    const latestByType = new Map<string, { value: number; diastolic: number | null; timestamp: string }>()
     for (const row of vitals ?? []) {
       if (!latestByType.has(row.type)) {
-        latestByType.set(row.type, { value: Number(row.value), timestamp: row.timestamp })
+        latestByType.set(row.type, {
+          value: Number(row.value),
+          diastolic: row.diastolic == null ? null : Number(row.diastolic), // Number(null) is 0
+          timestamp: row.timestamp,
+        })
       }
     }
 
@@ -103,7 +107,7 @@ async function defaultEnrichHealthData(
       vitals: {
         heartRate: latestByType.get('heart_rate')?.value ?? clientData.vitals.heartRate,
         bloodPressure: dbBp
-          ? { systolic: dbBp.value, diastolic: Math.round(dbBp.value * 0.7) }
+          ? { systolic: dbBp.value, diastolic: dbBp.diastolic }
           : clientData.vitals.bloodPressure,
         weight: latestByType.get('weight')?.value ?? clientData.vitals.weight,
         temperature: latestByType.get('temperature')?.value ?? clientData.vitals.temperature,
