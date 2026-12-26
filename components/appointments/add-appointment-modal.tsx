@@ -7,97 +7,79 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Calendar, Clock, MapPin, FileText } from "lucide-react"
+import { appointmentTypeLabels } from "@/lib/appointments"
+import type { useAppointments } from "@/lib/hooks/useAppointments"
 
 interface AddAppointmentModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  addAppointment: ReturnType<typeof useAppointments>["addAppointment"]
 }
 
-const doctors = [
-  { id: "1", name: "Dr. Sarah Johnson", specialty: "OB/GYN" },
-  { id: "2", name: "Dr. Michael Chen", specialty: "Ultrasound" },
-  { id: "3", name: "Dr. Emily Rodriguez", specialty: "Lab Work" },
-]
+const emptyForm = { doctor: "", date: "", time: "", location: "", type: "", notes: "" }
 
-const locations = ["Medical Center, Suite 201", "Imaging Center", "Lab Services", "Telemedicine"]
-
-const appointmentTypes = ["Checkup", "Ultrasound", "Test", "Follow-up", "Telemedicine"]
-
-const timeSlots = [
-  "9:00 AM",
-  "9:15 AM",
-  "9:30 AM",
-  "9:45 AM",
-  "10:00 AM",
-  "10:15 AM",
-  "10:30 AM",
-  "10:45 AM",
-  "2:00 PM",
-  "2:15 PM",
-  "2:30 PM",
-  "2:45 PM",
-  "3:00 PM",
-  "3:15 PM",
-  "3:30 PM",
-  "3:45 PM",
-]
-
-export function AddAppointmentModal({ open, onOpenChange }: AddAppointmentModalProps) {
-  const [selectedDoctor, setSelectedDoctor] = useState("")
-  const [selectedDate, setSelectedDate] = useState("")
-  const [selectedTime, setSelectedTime] = useState("")
-  const [selectedLocation, setSelectedLocation] = useState("")
-  const [selectedType, setSelectedType] = useState("")
-  const [notes, setNotes] = useState("")
-  const [reminders, setReminders] = useState(["day-before"])
-  const [addToCalendar, setAddToCalendar] = useState(true)
+export function AddAppointmentModal({ open, onOpenChange, addAppointment }: AddAppointmentModalProps) {
+  const [form, setForm] = useState(emptyForm)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleSubmit = async () => {
-    setIsSubmitting(true)
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setIsSubmitting(false)
-    onOpenChange(false)
-    // Reset form
-    setSelectedDoctor("")
-    setSelectedDate("")
-    setSelectedTime("")
-    setSelectedLocation("")
-    setSelectedType("")
-    setNotes("")
-    setReminders(["day-before"])
-    setAddToCalendar(true)
+  const setField = (field: keyof typeof emptyForm, value: string) => setForm((prev) => ({ ...prev, [field]: value }))
+
+  const doctor_name = form.doctor.trim()
+  const location = form.location.trim()
+  const isFormValid = doctor_name && form.date && form.time && location && form.type
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (isSubmitting) return
+    setError(null)
+    onOpenChange(nextOpen)
   }
 
-  const isFormValid = selectedDoctor && selectedDate && selectedTime && selectedLocation && selectedType
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!isFormValid || isSubmitting) return
+
+    setIsSubmitting(true)
+    setError(null)
+    try {
+      await addAppointment({
+        doctor_name,
+        date: form.date,
+        time: form.time,
+        location,
+        type: form.type,
+        notes: form.notes.trim() || null,
+      })
+      setForm(emptyForm)
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Error adding appointment:", error)
+      setError("Could not save the appointment. Please try again.")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Schedule New Appointment</DialogTitle>
           <DialogDescription>Fill in the details to book your appointment</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Doctor Selection */}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Doctor */}
           <div className="space-y-2">
-            <Label htmlFor="doctor">Select Doctor</Label>
-            <Select value={selectedDoctor} onValueChange={setSelectedDoctor}>
-              <SelectTrigger id="doctor">
-                <SelectValue placeholder="Choose a doctor..." />
-              </SelectTrigger>
-              <SelectContent>
-                {doctors.map((doctor) => (
-                  <SelectItem key={doctor.id} value={doctor.id}>
-                    {doctor.name} - {doctor.specialty}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="doctor">Doctor</Label>
+            <Input
+              id="doctor"
+              placeholder="Doctor's name"
+              value={form.doctor}
+              onChange={(e) => setField("doctor", e.target.value)}
+              required
+            />
           </div>
 
           {/* Date & Time */}
@@ -107,7 +89,13 @@ export function AddAppointmentModal({ open, onOpenChange }: AddAppointmentModalP
                 <Calendar className="h-4 w-4" />
                 Date
               </Label>
-              <Input id="date" type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
+              <Input
+                id="date"
+                type="date"
+                value={form.date}
+                onChange={(e) => setField("date", e.target.value)}
+                required
+              />
             </div>
 
             <div className="space-y-2">
@@ -115,18 +103,13 @@ export function AddAppointmentModal({ open, onOpenChange }: AddAppointmentModalP
                 <Clock className="h-4 w-4" />
                 Time
               </Label>
-              <Select value={selectedTime} onValueChange={setSelectedTime}>
-                <SelectTrigger id="time">
-                  <SelectValue placeholder="Select time..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {timeSlots.map((slot) => (
-                    <SelectItem key={slot} value={slot}>
-                      {slot}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input
+                id="time"
+                type="time"
+                value={form.time}
+                onChange={(e) => setField("time", e.target.value)}
+                required
+              />
             </div>
           </div>
 
@@ -137,30 +120,25 @@ export function AddAppointmentModal({ open, onOpenChange }: AddAppointmentModalP
                 <MapPin className="h-4 w-4" />
                 Location
               </Label>
-              <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                <SelectTrigger id="location">
-                  <SelectValue placeholder="Select location..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {locations.map((location) => (
-                    <SelectItem key={location} value={location}>
-                      {location}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input
+                id="location"
+                placeholder="Clinic or hospital"
+                value={form.location}
+                onChange={(e) => setField("location", e.target.value)}
+                required
+              />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="type">Appointment Type</Label>
-              <Select value={selectedType} onValueChange={setSelectedType}>
-                <SelectTrigger id="type">
+              <Select value={form.type} onValueChange={(type) => setField("type", type)}>
+                <SelectTrigger id="type" className="w-full">
                   <SelectValue placeholder="Select type..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {appointmentTypes.map((type) => (
+                  {Object.entries(appointmentTypeLabels).map(([type, label]) => (
                     <SelectItem key={type} value={type}>
-                      {type}
+                      {label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -177,59 +155,34 @@ export function AddAppointmentModal({ open, onOpenChange }: AddAppointmentModalP
             <Textarea
               id="notes"
               placeholder="Add any notes or questions for your appointment..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              value={form.notes}
+              onChange={(e) => setField("notes", e.target.value)}
               className="min-h-24"
             />
           </div>
 
-          {/* Reminders */}
-          <div className="space-y-3">
-            <Label>Reminder Preferences</Label>
-            <div className="space-y-2">
-              {[
-                { id: "day-before", label: "Day before appointment" },
-                { id: "hour-before", label: "1 hour before appointment" },
-                { id: "email", label: "Email reminder" },
-                { id: "sms", label: "SMS reminder" },
-              ].map((reminder) => (
-                <label key={reminder.id} className="flex items-center gap-2 cursor-pointer">
-                  <Checkbox
-                    checked={reminders.includes(reminder.id)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        setReminders([...reminders, reminder.id])
-                      } else {
-                        setReminders(reminders.filter((r) => r !== reminder.id))
-                      }
-                    }}
-                  />
-                  <span className="text-sm">{reminder.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Add to Calendar */}
-          <label className="flex items-center gap-2 cursor-pointer">
-            <Checkbox checked={addToCalendar} onCheckedChange={setAddToCalendar} />
-            <span className="text-sm">Add to my calendar (.ics file)</span>
-          </label>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
           {/* Actions */}
           <div className="flex gap-3 pt-4 border-t border-border">
-            <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={isSubmitting}
+              className="flex-1"
+            >
               Cancel
             </Button>
             <Button
-              onClick={handleSubmit}
+              type="submit"
               disabled={!isFormValid || isSubmitting}
               className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               {isSubmitting ? "Scheduling..." : "Schedule Appointment"}
             </Button>
           </div>
-        </div>
+        </form>
       </DialogContent>
     </Dialog>
   )

@@ -8,72 +8,25 @@ import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Search, ChevronDown } from "lucide-react"
 import { AppointmentCard } from "./appointment-card"
-
-// Mock appointment data
-const mockAppointments = [
-  {
-    id: "1",
-    doctorName: "Dr. Sarah Johnson",
-    specialty: "OB/GYN",
-    date: new Date(2025, 9, 22),
-    time: "10:00 AM",
-    location: "Medical Center, Suite 201",
-    type: "Checkup",
-    status: "Confirmed",
-    avatar: "SJ",
-  },
-  {
-    id: "2",
-    doctorName: "Dr. Michael Chen",
-    specialty: "Ultrasound",
-    date: new Date(2025, 9, 25),
-    time: "2:30 PM",
-    location: "Imaging Center",
-    type: "Ultrasound",
-    status: "Confirmed",
-    avatar: "MC",
-  },
-  {
-    id: "3",
-    doctorName: "Dr. Emily Rodriguez",
-    specialty: "Lab Work",
-    date: new Date(2025, 10, 5),
-    time: "9:00 AM",
-    location: "Lab Services",
-    type: "Test",
-    status: "Pending",
-    avatar: "ER",
-  },
-  {
-    id: "4",
-    doctorName: "Dr. James Wilson",
-    specialty: "OB/GYN",
-    date: new Date(2025, 8, 15),
-    time: "3:00 PM",
-    location: "Medical Center, Suite 201",
-    type: "Checkup",
-    status: "Completed",
-    avatar: "JW",
-  },
-]
+import { type Appointment, appointmentTypeLabels, isUpcoming } from "@/lib/appointments"
 
 interface ListViewProps {
+  appointments: Appointment[]
   onAddClick: () => void
 }
 
-export function ListView({ onAddClick }: ListViewProps) {
+export function ListView({ appointments, onAddClick }: ListViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [expandPast, setExpandPast] = useState(false)
 
   const now = new Date()
-  const upcomingAppointments = mockAppointments.filter((apt) => apt.date >= now)
-  const pastAppointments = mockAppointments.filter((apt) => apt.date < now)
+  const upcomingAppointments = appointments.filter((apt) => isUpcoming(apt, now))
+  const pastAppointments = appointments.filter((apt) => !isUpcoming(apt, now))
 
   const filteredUpcoming = upcomingAppointments.filter(
     (apt) =>
-      apt.doctorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      apt.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      apt.type.toLowerCase().includes(searchTerm.toLowerCase()),
+      apt.doctor_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      appointmentTypeLabels[apt.type].toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
   return (
@@ -82,7 +35,7 @@ export function ListView({ onAddClick }: ListViewProps) {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search by doctor, specialty, or type..."
+          placeholder="Search by doctor or type..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="pl-10"
@@ -112,13 +65,13 @@ export function ListView({ onAddClick }: ListViewProps) {
         )}
       </div>
 
-      {/* Past Appointments */}
+      {/* Past and Cancelled Appointments */}
       {pastAppointments.length > 0 && (
         <Collapsible open={expandPast} onOpenChange={setExpandPast}>
           <CollapsibleTrigger asChild>
             <Button variant="outline" className="w-full justify-between bg-transparent">
               <span className="flex items-center gap-2">
-                Past Appointments
+                Past and Cancelled Appointments
                 <Badge variant="secondary">{pastAppointments.length}</Badge>
               </span>
               <ChevronDown className={`h-4 w-4 transition-transform ${expandPast ? "rotate-180" : ""}`} />

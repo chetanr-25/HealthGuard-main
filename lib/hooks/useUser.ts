@@ -151,6 +151,8 @@ export function useUser() {
   useEffect(() => {
     if (clerkUser && isLoaded) {
       fetchOrCreateUser()
+    } else if (isLoaded) {
+      setLoading(false) // signed out, so there is nothing to wait for
     }
   }, [clerkUser, isLoaded])
 

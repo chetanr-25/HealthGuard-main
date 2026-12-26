@@ -8,14 +8,18 @@ import { ListView } from "@/components/appointments/list-view"
 import { AddAppointmentModal } from "@/components/appointments/add-appointment-modal"
 import { RemindersPanel } from "@/components/appointments/reminders-panel"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Calendar, List, Plus, Bell } from "lucide-react"
+import { Calendar, List, Loader2, Plus, Bell } from "lucide-react"
+import { useAppointments } from "@/lib/hooks/useAppointments"
 
 export default function AppointmentsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar")
   const [showAddModal, setShowAddModal] = useState(false)
   const [showReminders, setShowReminders] = useState(false)
+  // Called once here so the form and both views share the same appointments.
+  const { appointments, loading, error, addAppointment, refetch } = useAppointments()
 
   return (
     <div className="flex h-screen bg-background">
@@ -68,13 +72,29 @@ export default function AppointmentsPage() {
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="calendar" className="mt-6">
-                <CalendarView onAddClick={() => setShowAddModal(true)} />
-              </TabsContent>
+              {loading ? (
+                <div role="status" className="mt-6 flex items-center justify-center gap-2 p-8 text-muted-foreground">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Loading appointments...
+                </div>
+              ) : error ? (
+                <Card role="alert" className="mt-6 p-8 text-center">
+                  <p className="text-destructive">{error}</p>
+                  <Button onClick={refetch} variant="outline" className="mx-auto">
+                    Try Again
+                  </Button>
+                </Card>
+              ) : (
+                <>
+                  <TabsContent value="calendar" className="mt-6">
+                    <CalendarView appointments={appointments} onAddClick={() => setShowAddModal(true)} />
+                  </TabsContent>
 
-              <TabsContent value="list" className="mt-6">
-                <ListView onAddClick={() => setShowAddModal(true)} />
-              </TabsContent>
+                  <TabsContent value="list" className="mt-6">
+                    <ListView appointments={appointments} onAddClick={() => setShowAddModal(true)} />
+                  </TabsContent>
+                </>
+              )}
             </Tabs>
           </div>
         </main>
@@ -84,7 +104,7 @@ export default function AppointmentsPage() {
       {showReminders && <RemindersPanel onClose={() => setShowReminders(false)} />}
 
       {/* Add Appointment Modal */}
-      <AddAppointmentModal open={showAddModal} onOpenChange={setShowAddModal} />
+      <AddAppointmentModal open={showAddModal} onOpenChange={setShowAddModal} addAppointment={addAppointment} />
     </div>
   )
 }
