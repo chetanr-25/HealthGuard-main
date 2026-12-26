@@ -2,14 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { useUser } from '@/lib/hooks/useUser'
-import { supabase, Tables, Inserts, Updates } from '@/lib/supabase'
+import { supabase, Inserts, Updates } from '@/lib/supabase'
+import { type Appointment, compareByStart, isUpcoming } from '@/lib/appointments'
 
-type Appointment = Tables<'appointments'>
 type AppointmentInsert = Inserts<'appointments'>
 type AppointmentUpdate = Updates<'appointments'>
 
 export function useAppointments() {
-  const { user } = useUser()
+  const { user, loading: userLoading, error: userError, refetch: refetchUser } = useUser()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -41,27 +41,19 @@ export function useAppointments() {
 
   // Add appointment
   const addAppointment = async (appointment: Omit<AppointmentInsert, 'user_id'>) => {
-    if (!user) return
+    if (!user) throw new Error('User not loaded') // returning would look like a successful save
 
-    try {
-      setError(null)
+    // Errors go to the form. `error` would replace the loaded appointments with an error message.
+    const { data, error } = await supabase
+      .from('appointments')
+      .insert([{ ...appointment, user_id: user.id }])
+      .select()
+      .single()
 
-      const { data, error } = await supabase
-        .from('appointments')
-        .insert([{ ...appointment, user_id: user.id }])
-        .select()
-        .single()
+    if (error) throw error
 
-      if (error) throw error
-
-      setAppointments(prev => [...prev, data].sort((a, b) => 
-        new Date(a.date).getTime() - new Date(b.date).getTime()
-      ))
-      return data
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add appointment')
-      throw err
-    }
+    setAppointments(prev => [...prev, data].sort(compareByStart))
+    return data
   }
 
   // Update appointment
@@ -79,8 +71,7 @@ export function useAppointments() {
       if (error) throw error
 
       setAppointments(prev => 
-        prev.map(apt => apt.id === id ? data : apt)
-          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        prev.map(apt => apt.id === id ? data : apt).sort(compareByStart)
       )
       return data
     } catch (err) {
@@ -120,10 +111,7 @@ export function useAppointments() {
 
   // Get upcoming appointments
   const getUpcomingAppointments = () => {
-    const today = new Date().toISOString().split('T')[0]
-    return appointments.filter(apt => 
-      apt.date >= today && apt.status === 'scheduled'
-    )
+    return appointments.filter(apt => isUpcoming(apt))
   }
 
   // Get appointments for specific date
@@ -165,12 +153,12 @@ export function useAppointments() {
     if (user) {
       fetchAppointments()
     }
-  }, [user])
+  }, [user?.id]) // Clerk can send a new object for the same user, which must not reload the page
 
   return {
     appointments,
-    loading,
-    error,
+    loading: user ? loading : userLoading,
+    error: user ? error : userLoading ? null : userError ?? 'Sign in to see your appointments',
     addAppointment,
     updateAppointment,
     deleteAppointment,
@@ -182,6 +170,6 @@ export function useAppointments() {
     getAppointmentsByType,
     getNextAppointment,
     getCurrentWeekAppointments,
-    refetch: fetchAppointments
+    refetch: user ? fetchAppointments : refetchUser
   }
 }
