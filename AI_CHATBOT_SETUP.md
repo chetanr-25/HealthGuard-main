@@ -43,7 +43,7 @@ This document describes the AI educational chatbot system integrated into the He
 - **Emergency Detection**: Identifies critical medical situations
 - **Risk Assessment**: Categorizes message risk levels
 - **Response Validation**: Ensures AI responses are safe and appropriate
-- **Week-specific Checks**: Pregnancy week-based emergency thresholds
+- **Week-specific Checks**: Pregnancy week-based emergency rules (in `lib/emergencyDetection.ts`)
 
 #### 3. Chat UI (`components/education/chat-modal.tsx`)
 - **Message Display**: User and AI message bubbles
@@ -104,8 +104,9 @@ The pregnancy knowledge base includes:
    - Use suggested questions for quick starts
 
 3. **Emergency Situations**:
-   - If emergency keywords are detected, immediate alert appears
-   - Follow emergency instructions (call 911, go to ER)
+   - If a possible emergency is detected, an alert appears immediately
+   - Follow emergency instructions (call 112, go to the emergency room)
+   - Detection can miss emergencies, so call for help if you are worried
    - Use Emergency page for additional guidance
 
 4. **Feedback**:
@@ -127,10 +128,10 @@ const PREGNANCY_KNOWLEDGE_BASE = {
 
 #### Modifying Safety Rules
 ```typescript
-// In lib/safetyGuardrails.ts, update keyword lists
-const EMERGENCY_KEYWORDS = [
-  'new emergency keyword',
-  // ... existing keywords
+// In lib/emergencyDetection.ts, add a pattern (with a test and a cited medical source)
+const MEDICAL_PATTERNS = [
+  near('chest', 'pains?|pressure'), // both words, in either order
+  // ... existing patterns
 ]
 ```
 
@@ -214,8 +215,8 @@ OPENAI_API_KEY=your_openai_api_key
 
 3. **Safety alerts not triggering**:
    - Verify safety guardrails configuration
-   - Check keyword lists
-   - Test with emergency keywords
+   - Check the patterns in `lib/emergencyDetection.ts`
+   - Run the tests in `lib/emergencyDetection.test.ts`
 
 ### Debug Mode
 ```typescript

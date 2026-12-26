@@ -64,7 +64,7 @@ It combines Clerk authentication, a Supabase PostgreSQL backend with Row Level S
 ### AI Education Chatbot
 - **Education Hub (`/education`)**: Categorized tabs (`For You`, `Pregnancy Stages`, `Health & Wellness`, `Nutrition`, `Baby Care`, `Labor & Delivery`, `Postpartum`), search input, language selector UI, article detail modal, and video player modal.
 - **Ask AI Assistant (`components/education/chat-modal.tsx`)**: Floating Ask AI button opening a chat modal with welcome message, suggested questions, emergency alerts, copy-to-clipboard sharing, clear-chat button, and thumbs up/down feedback persisted in `localStorage` (`lib/feedback.ts`).
-- **Safety Guardrails (`lib/safetyGuardrails.ts`)**: Emergency keyword detection, week-specific risk thresholds, risk classification (`low`, `medium`, `high`, `critical`), response pattern checks, and automatic medical disclaimer appending.
+- **Safety Guardrails (`lib/safetyGuardrails.ts`, `lib/emergencyDetection.ts`)**: Emergency and self-harm detection, week-specific rules, risk classification (`low`, `medium`, `high`, `critical`), response pattern checks, and automatic medical disclaimer appending.
 
 ### Security & Privacy
 - **Authentication**: ClerkProvider wraps the entire app in `app/layout.tsx`, with dedicated `/sign-in` and `/sign-up` routes and a `UserButton` in the top navigation.
@@ -132,7 +132,9 @@ It combines Clerk authentication, a Supabase PostgreSQL backend with Row Level S
 │   ├── aiAgent.ts                  # HealthRiskAssessmentAgent (Gemini + Zod schema)
 │   ├── smartReminderAgent.ts       # Rule-based + Gemini medication suggestions
 │   ├── medicationAnalytics.ts      # Adherence pattern calculations
-│   ├── safetyGuardrails.ts         # Emergency detection, risk levels, response validation
+│   ├── safetyGuardrails.ts         # Risk levels, emergency messages, response validation
+│   ├── emergencyDetection.ts       # Emergency and self-harm detection (chat banner + reply)
+│   ├── emergencyNumbers.ts         # Emergency and mental health helpline numbers
 │   ├── feedback.ts                 # localStorage chat feedback manager
 │   ├── medication-data.ts          # Static medication reference data
 │   ├── pregnancy-data.ts           # Static pregnancy reference data
@@ -299,15 +301,16 @@ The educational chatbot is opened via the floating **Ask AI** button (`component
 > [!NOTE]
 > `lib/hooks/useChat.ts`, `lib/hooks/useHealthRiskAssessment.ts`, and `lib/hooks/useSmartReminders.ts` are `"use client"` hooks that import server-oriented agents reading `process.env.GEMINI_API_KEY`. Because Next.js does not expose non-`NEXT_PUBLIC_` env vars to the browser, those calls need server API routes (like `app/api/test-ai/route.ts`) to read `GEMINI_API_KEY` at runtime.
 
-### Safety Layers (`lib/safetyGuardrails.ts` & `lib/chatAgent.ts`)
-- **Emergency detection**: Keyword matching (`EMERGENCY_KEYWORDS`) and week-specific thresholds (`EMERGENCY_THRESHOLDS` for weeks 1–12, 13–26, 27–40).
+### Safety Layers (`lib/emergencyDetection.ts`, `lib/safetyGuardrails.ts` & `lib/chatAgent.ts`)
+- **Emergency detection**: `detectEmergency()` matches related words in any order, ignores negated symptoms such as "no contractions", and applies pregnancy-week rules. The chat banner and the reply both use it. It is not clinically reviewed and can miss emergencies.
+- **Self-harm response**: Shows the emergency number and a mental health helpline from `lib/emergencyNumbers.ts`.
 - **Risk levels**: Classifies prompts as `low`, `medium`, `high`, or `critical` (`checkSafety()`), returning suggested actions and an emergency alert template for critical prompts.
 - **Response validation**: `validateAIResponse()` checks for directive medical advice patterns, definitive statements, and missing disclaimers.
 - **Safety enhancement**: `enhanceResponseWithSafety()` prepends emergency warnings and appends doctor-consultation prompts and medical disclaimers when needed.
 
 ### Customizing Knowledge & Safety Rules
 - **Add knowledge**: Extend `PREGNANCY_KNOWLEDGE_BASE` and add a matching retrieval branch in `retrieveKnowledge()` inside [`lib/chatAgent.ts`](lib/chatAgent.ts).
-- **Edit safety keywords**: Update `EMERGENCY_KEYWORDS`, `MEDICAL_KEYWORDS`, `HIGH_RISK_KEYWORDS`, or `EMERGENCY_THRESHOLDS` in [`lib/safetyGuardrails.ts`](lib/safetyGuardrails.ts) (and `EMERGENCY_KEYWORDS` / `DOCTOR_KEYWORDS` in [`lib/chatAgent.ts`](lib/chatAgent.ts), which maintains a separate list).
+- **Edit safety keywords**: Update the emergency patterns in [`lib/emergencyDetection.ts`](lib/emergencyDetection.ts) with a test and a cited medical source, `MEDICAL_KEYWORDS` or `HIGH_RISK_KEYWORDS` in [`lib/safetyGuardrails.ts`](lib/safetyGuardrails.ts), or `DOCTOR_KEYWORDS` in [`lib/chatAgent.ts`](lib/chatAgent.ts).
 
 See [`AI_CHATBOT_SETUP.md`](AI_CHATBOT_SETUP.md) for the original design notes (note that its env var, provider, and streaming notes are outdated).
 

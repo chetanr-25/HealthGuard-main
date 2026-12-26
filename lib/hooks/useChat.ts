@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import type { ChatMessage, ChatHistoryItem, ChatStreamEvent } from '@/lib/types/chat'
+import { checkSafety } from '@/lib/safetyGuardrails'
+import type { EmergencyType } from '@/lib/emergencyDetection'
 import { useUserProfile } from './useUserProfile'
 
 // Extended ChatMessage interface for the hook
@@ -16,7 +18,7 @@ export function useChat() {
   const [messages, setMessages] = useState<ExtendedChatMessage[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [suggestedQuestions, setSuggestedQuestions] = useState<string[]>([])
-  const [isEmergency, setIsEmergency] = useState(false)
+  const [emergency, setEmergency] = useState<EmergencyType | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -50,7 +52,7 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
       "What exercises are safe?",
       "When should I go to the hospital?"
     ])
-    setIsEmergency(false)
+    setEmergency(null)
   }, [])
 
   // Send message via authenticated streaming /api/chat
@@ -73,6 +75,14 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
         role: msg.role,
         content: msg.content,
       }))
+
+    // Checked in the browser too, so help still shows if the request fails.
+    const safetyCheck = checkSafety(trimmed, profile?.pregnancyWeek ?? undefined)
+    if (safetyCheck.emergencyType) {
+      setEmergency(safetyCheck.emergencyType)
+    }
+    const withEmergencyHelp = (text: string) =>
+      safetyCheck.emergencyMessage ? `${safetyCheck.emergencyMessage}\n\n${text}` : text
 
     abortControllerRef.current?.abort()
     const controller = new AbortController()
@@ -114,7 +124,8 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
           {
             id: assistantId,
             role: 'assistant',
-            content: errorText,
+            content: withEmergencyHelp(errorText),
+            isEmergency: safetyCheck.isEmergency,
             timestamp: new Date(),
           },
         ])
@@ -142,7 +153,6 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
 
       const applyEvent = (event: ChatStreamEvent) => {
         if (event.type === 'meta') {
-          setIsEmergency(event.isEmergency)
           setSuggestedQuestions(event.suggestedQuestions)
           setMessages((prev) =>
             prev.map((msg) =>
@@ -224,8 +234,8 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
             msg.id === assistantId && !msg.content
               ? {
                   ...msg,
-                  content:
-                    'I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.',
+                  content: withEmergencyHelp('I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.'),
+                  isEmergency: safetyCheck.isEmergency,
                 }
               : msg
           )
@@ -235,8 +245,8 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
           {
             id: assistantId,
             role: 'assistant',
-            content:
-              'I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.',
+            content: withEmergencyHelp('I apologize, but I encountered an error processing your message. Please try again or contact your healthcare provider for immediate assistance.'),
+            isEmergency: safetyCheck.isEmergency,
             timestamp: new Date(),
           },
         ]
@@ -255,7 +265,7 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
     abortControllerRef.current = null
     setMessages([])
     setSuggestedQuestions([])
-    setIsEmergency(false)
+    setEmergency(null)
     setIsLoading(false)
   }, [])
 
@@ -268,7 +278,7 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
     messages,
     isLoading,
     suggestedQuestions,
-    isEmergency,
+    emergency,
     sendMessage,
     clearChat,
     addMessage,

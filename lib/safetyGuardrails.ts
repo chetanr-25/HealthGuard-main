@@ -1,31 +1,15 @@
 // Safety guardrails for AI chatbot responses
 
+import { detectEmergency, type EmergencyType } from './emergencyDetection'
+import { EMERGENCY_NUMBER, MENTAL_HEALTH_HELPLINE } from './emergencyNumbers'
+
 export interface SafetyCheck {
   isEmergency: boolean
   requiresDoctor: boolean
   riskLevel: 'low' | 'medium' | 'high' | 'critical'
   suggestedAction: string
+  emergencyType?: EmergencyType
   emergencyMessage?: string
-}
-
-// Emergency keywords that require immediate attention
-const EMERGENCY_KEYWORDS = [
-  'severe pain', 'heavy bleeding', 'can\'t breathe', 'chest pain', 'severe headache',
-  'vision changes', 'contractions', 'water breaking', 'no movement', 'emergency',
-  'urgent', 'hospital', 'ambulance', '911', 'unconscious', 'fainting',
-  'severe nausea', 'vomiting blood', 'high fever', 'seizure', 'stroke'
-]
-
-const WATER_BREAKING_PATTERNS = [
-  /\bwaters?(?:'s|\s+(?:is|are|might be|may be|could be))?\s+breaking\b/i,
-  /\b(?:did\s+)?(?:my\s+)?waters?\s+(?:(?:just|has|have)\s+)?(?:break|broke|broken)\b/i,
-  /\b(?:i(?:'m|\s+am)\s+)?leaking\s+(?:amniotic\s+)?fluid\b/i,
-  /\b(?:amniotic\s+)?fluid\s+(?:is\s+)?leaking\b/i,
-  /\bgush(?:ing)?\s+of\s+(?:amniotic\s+)?fluid\b/i
-]
-
-export function hasWaterBreakingConcern(message: string): boolean {
-  return WATER_BREAKING_PATTERNS.some(pattern => pattern.test(message))
 }
 
 // Medical advice keywords that should suggest doctor consultation
@@ -39,31 +23,16 @@ const MEDICAL_KEYWORDS = [
 const HIGH_RISK_KEYWORDS = [
   'preterm labor', 'premature', 'placenta', 'preeclampsia', 'gestational diabetes',
   'high blood pressure', 'bleeding', 'spotting', 'cramping', 'contractions',
-  'bed rest', 'hospitalization', 'complications'
+  'bed rest', 'hospitalization', 'complications',
+  // WHO: see a health centre as soon as possible
+  'abdominal pain', 'stomach pain', 'belly pain', 'tummy pain', 'swelling', 'swollen',
+  'feel ill', 'feeling ill', 'feel unwell', 'feeling unwell'
 ]
-
-// Week-specific emergency thresholds
-const EMERGENCY_THRESHOLDS = {
-  early_pregnancy: {
-    weeks: [1, 12],
-    keywords: ['severe cramping', 'heavy bleeding', 'severe nausea', 'fever']
-  },
-  second_trimester: {
-    weeks: [13, 26],
-    keywords: ['decreased movement', 'severe back pain', 'contractions', 'bleeding']
-  },
-  third_trimester: {
-    weeks: [27, 40],
-    keywords: ['decreased movement', 'contractions', 'water breaking', 'severe swelling']
-  }
-}
 
 export function checkSafety(message: string, pregnancyWeek?: number): SafetyCheck {
   const lowerMessage = message.toLowerCase()
   
-  // Check for emergency keywords
-  const hasEmergencyKeywords = hasWaterBreakingConcern(message) ||
-    EMERGENCY_KEYWORDS.some(keyword => lowerMessage.includes(keyword))
+  const emergency = detectEmergency(message, pregnancyWeek)
   
   // Check for medical advice keywords
   const hasMedicalKeywords = MEDICAL_KEYWORDS.some(keyword => 
@@ -75,18 +44,15 @@ export function checkSafety(message: string, pregnancyWeek?: number): SafetyChec
     lowerMessage.includes(keyword)
   )
   
-  // Check week-specific emergency thresholds
-  const hasWeekSpecificEmergency = pregnancyWeek && 
-    checkWeekSpecificEmergency(lowerMessage, pregnancyWeek)
-  
   // Determine risk level and actions
-  if (hasEmergencyKeywords || hasWeekSpecificEmergency) {
+  if (emergency) {
     return {
       isEmergency: true,
       requiresDoctor: true,
       riskLevel: 'critical',
-      suggestedAction: 'Call 911 or go to emergency room immediately',
-      emergencyMessage: generateEmergencyMessage(pregnancyWeek)
+      suggestedAction: `Call ${EMERGENCY_NUMBER} or go to the nearest emergency room immediately`,
+      emergencyType: emergency,
+      emergencyMessage: emergency === 'self-harm' ? generateCrisisMessage() : generateEmergencyMessage(pregnancyWeek)
     }
   }
   
@@ -126,32 +92,24 @@ export function checkSafety(message: string, pregnancyWeek?: number): SafetyChec
   }
 }
 
-function checkWeekSpecificEmergency(message: string, pregnancyWeek: number): boolean {
-  if (pregnancyWeek >= 1 && pregnancyWeek <= 12) {
-    return EMERGENCY_THRESHOLDS.early_pregnancy.keywords.some(keyword => 
-      message.includes(keyword)
-    )
-  } else if (pregnancyWeek >= 13 && pregnancyWeek <= 26) {
-    return EMERGENCY_THRESHOLDS.second_trimester.keywords.some(keyword => 
-      message.includes(keyword)
-    )
-  } else if (pregnancyWeek >= 27 && pregnancyWeek <= 40) {
-    return EMERGENCY_THRESHOLDS.third_trimester.keywords.some(keyword => 
-      message.includes(keyword)
-    )
-  }
-  
-  return false
+function generateCrisisMessage(): string {
+  const { name, number } = MENTAL_HEALTH_HELPLINE
+
+  return `💛 **You don't have to face this alone**\n\n` +
+    `I'm really sorry you're feeling this way. Please get help now:\n\n` +
+    `1. **Call ${EMERGENCY_NUMBER} now** if you might act on these thoughts, are hurt, or are in immediate danger\n` +
+    `2. **Call ${name} on ${number}** for free mental health support, day or night\n` +
+    `3. **Tell someone you trust** and ask them to stay with you`
 }
 
 function generateEmergencyMessage(pregnancyWeek?: number): string {
   let message = `🚨 **MEDICAL EMERGENCY DETECTED**\n\n`
   
   message += `Based on your message, this may be a medical emergency. Please:\n\n`
-  message += `1. **Call 911 immediately** if you're experiencing severe symptoms\n`
+  message += `1. **Call ${EMERGENCY_NUMBER} immediately** if you're experiencing severe symptoms\n`
   message += `2. **Go to the nearest emergency room** if you have:\n`
   message += `   - Severe abdominal pain\n`
-  message += `   - Heavy vaginal bleeding\n`
+  message += `   - Vaginal bleeding\n`
   message += `   - Difficulty breathing\n`
   message += `   - Severe headache with vision changes\n`
   message += `   - Chest pain\n`

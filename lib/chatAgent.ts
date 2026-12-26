@@ -1,7 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import {
   checkSafety,
-  hasWaterBreakingConcern,
   validateAIResponse,
   enhanceResponseWithSafety
 } from './safetyGuardrails'
@@ -35,21 +34,6 @@ const PREGNANCY_KNOWLEDGE_BASE = {
   },
   "general_advice": "Always consult your healthcare provider for personalized medical advice. This AI provides general information and should not replace professional medical consultation."
 }
-
-// Emergency keywords for safety detection
-const EMERGENCY_KEYWORDS = [
-  "severe bleeding", "heavy bleeding", "gushing blood", "sudden gush of blood",
-  "severe pain", "excruciating pain", "unbearable pain", "sharp pain", "intense pain",
-  "can't feel baby", "baby not moving", "no fetal movement", "decreased fetal movement",
-  "water broke", "waters broke", "gush of fluid", "fluid leaking",
-  "fever", "high fever", "chills",
-  "vision changes", "blurred vision", "seeing spots", "double vision",
-  "headache", "severe headache", "pounding headache",
-  "swelling", "sudden swelling", "swelling in face", "swelling in hands",
-  "chest pain", "shortness of breath", "difficulty breathing",
-  "dizzy", "faint", "passing out",
-  "emergency", "urgent", "help me", "call an ambulance", "911"
-]
 
 // Doctor consultation keywords
 const DOCTOR_KEYWORDS = [
@@ -95,11 +79,6 @@ class PregnancyChatAgent {
         parts: [{ text: message }],
       },
     ]
-  }
-
-  // Check if message contains emergency keywords
-  private checkForEmergency(message: string): boolean {
-    return detectEmergency(message)
   }
 
   // Check if message requires doctor consultation
@@ -201,8 +180,8 @@ Always include appropriate medical disclaimers.`
   }> {
     try {
       // Check for emergency
-      const safetyCheck = checkSafety(message)
-      const isEmergency = safetyCheck.isEmergency || this.checkForEmergency(message)
+      const safetyCheck = checkSafety(message, context.pregnancyWeek)
+      const isEmergency = safetyCheck.isEmergency
       const requiresDoctor = safetyCheck.requiresDoctor || this.checkRequiresDoctor(message)
 
       // Retrieve relevant knowledge
@@ -252,8 +231,8 @@ Always include appropriate medical disclaimers.`
     suggestedQuestions: string[]
     stream: AsyncGenerator<{ type: 'delta'; text: string } | { type: 'done'; isSafe: boolean }, void, unknown>
   } {
-    const safetyCheck = checkSafety(message)
-    const isEmergency = safetyCheck.isEmergency || this.checkForEmergency(message)
+    const safetyCheck = checkSafety(message, context.pregnancyWeek)
+    const isEmergency = safetyCheck.isEmergency
     const requiresDoctor = safetyCheck.requiresDoctor || this.checkRequiresDoctor(message)
     const suggestedQuestions = this.generateSuggestedQuestions(message, context.pregnancyWeek)
 
@@ -321,9 +300,7 @@ Always include appropriate medical disclaimers.`
 // Export singleton instance
 export const pregnancyChatAgent = new PregnancyChatAgent()
 
-// Export utility functions
+// Yes/no form of the shared check in lib/emergencyDetection.ts
 export function detectEmergency(message: string): boolean {
-  const lowerMessage = message.toLowerCase()
-  return hasWaterBreakingConcern(message) ||
-    EMERGENCY_KEYWORDS.some(keyword => lowerMessage.includes(keyword))
+  return checkSafety(message).isEmergency
 }
