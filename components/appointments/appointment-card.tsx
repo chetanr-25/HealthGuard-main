@@ -6,28 +6,20 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { MapPin, Clock, Calendar, MapIcon, Video, ChevronDown, CheckCircle2, AlertCircle } from "lucide-react"
+import { MapPin, Clock, Calendar, MapIcon, Stethoscope, ChevronDown, CheckCircle2, XCircle } from "lucide-react"
+import { format } from "date-fns"
+import { type Appointment, appointmentTypeLabels, getStart, isUpcoming as checkUpcoming } from "@/lib/appointments"
 
 interface AppointmentCardProps {
-  appointment: {
-    id: string
-    doctorName: string
-    specialty: string
-    date: Date
-    time: string
-    location: string
-    type: string
-    status: "Confirmed" | "Pending" | "Completed"
-    avatar: string
-  }
+  appointment: Appointment
 }
 
 export function AppointmentCard({ appointment }: AppointmentCardProps) {
   const [expandChecklist, setExpandChecklist] = useState(false)
   const [checkedItems, setCheckedItems] = useState<string[]>([])
 
-  const isUpcoming = appointment.date >= new Date()
-  const isTelemedicine = appointment.type === "Telemedicine"
+  const start = getStart(appointment)
+  const isUpcoming = checkUpcoming(appointment)
 
   const checklistItems = [
     { id: "questions", label: "Questions to ask doctor" },
@@ -41,9 +33,9 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
   }
 
   const statusConfig = {
-    Confirmed: { color: "bg-success/10 text-success border-success/20", icon: CheckCircle2 },
-    Pending: { color: "bg-warning/10 text-warning border-warning/20", icon: AlertCircle },
-    Completed: { color: "bg-muted text-muted-foreground border-border", icon: CheckCircle2 },
+    scheduled: { color: "bg-primary/10 text-primary border-primary/20", icon: Calendar },
+    completed: { color: "bg-muted text-muted-foreground border-border", icon: CheckCircle2 },
+    cancelled: { color: "bg-destructive/10 text-destructive border-destructive/20", icon: XCircle },
   }
 
   const StatusIcon = statusConfig[appointment.status].icon
@@ -55,16 +47,18 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 flex-1">
             <Avatar className="h-10 w-10 bg-primary/10">
-              <AvatarFallback className="bg-primary/20 text-primary font-semibold">{appointment.avatar}</AvatarFallback>
+              <AvatarFallback className="bg-primary/20 text-primary">
+                <Stethoscope className="h-5 w-5" />
+              </AvatarFallback>
             </Avatar>
 
             <div className="flex-1 min-w-0">
-              <h4 className="font-semibold text-foreground">{appointment.doctorName}</h4>
-              <p className="text-sm text-muted-foreground">{appointment.specialty}</p>
+              <h4 className="font-semibold text-foreground break-words">{appointment.doctor_name}</h4>
+              <p className="text-sm text-muted-foreground">{appointmentTypeLabels[appointment.type]}</p>
             </div>
           </div>
 
-          <Badge variant="outline" className={`flex items-center gap-1 ${statusConfig[appointment.status].color}`}>
+          <Badge variant="outline" className={`flex items-center gap-1 capitalize ${statusConfig[appointment.status].color}`}>
             <StatusIcon className="h-3 w-3" />
             {appointment.status}
           </Badge>
@@ -74,14 +68,12 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Calendar className="h-4 w-4 flex-shrink-0" />
-            <span>
-              {appointment.date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-            </span>
+            <span>{format(start, "MMM d, yyyy")}</span>
           </div>
 
           <div className="flex items-center gap-2 text-muted-foreground">
             <Clock className="h-4 w-4 flex-shrink-0" />
-            <span>{appointment.time}</span>
+            <span>{format(start, "h:mm a")}</span>
           </div>
 
           <div className="flex items-center gap-2 text-muted-foreground col-span-1 sm:col-span-2">
@@ -90,12 +82,7 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
           </div>
         </div>
 
-        {/* Type Badge */}
-        <div className="flex gap-2">
-          <Badge variant="secondary" className="bg-secondary/10 text-secondary border-secondary/20">
-            {appointment.type}
-          </Badge>
-        </div>
+        {appointment.notes && <p className="text-sm whitespace-pre-wrap break-words">{appointment.notes}</p>}
 
         {/* Pre-Appointment Checklist */}
         {isUpcoming && (
@@ -126,13 +113,6 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          {isTelemedicine && (
-            <Button size="sm" variant="outline" className="gap-2 flex-1 sm:flex-none bg-transparent">
-              <Video className="h-4 w-4" />
-              <span className="hidden sm:inline">Join Call</span>
-            </Button>
-          )}
-
           <Button size="sm" variant="outline" className="gap-2 flex-1 sm:flex-none bg-transparent">
             <MapIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Directions</span>
