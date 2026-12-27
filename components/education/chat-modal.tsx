@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from 'react'
+import { useUser } from '@clerk/nextjs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,8 +24,7 @@ import {
 } from 'lucide-react'
 import { EMERGENCY_NUMBER, MENTAL_HEALTH_HELPLINE } from '@/lib/emergencyNumbers'
 import { useChat } from '@/lib/hooks/useChat'
-import { submitChatFeedback, getChatFeedback } from '@/lib/feedback'
-import { useUserProfile } from '@/lib/hooks/useUserProfile'
+import { submitChatFeedback } from '@/lib/feedback'
 
 interface ChatModalProps {
   open: boolean
@@ -41,8 +41,13 @@ export function ChatModal({ open, onClose }: ChatModalProps) {
     clearChat,
     initializeChat
   } = useChat()
-  
+
+  const { user } = useUser()
+
   const [inputValue, setInputValue] = useState('')
+  const [feedbackByMessage, setFeedbackByMessage] = useState<
+    Record<string, { helpful: boolean; saved: boolean }>
+  >({})
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -90,10 +95,17 @@ export function ChatModal({ open, onClose }: ChatModalProps) {
   }
 
   const handleFeedback = (messageId: string, helpful: boolean) => {
-    submitChatFeedback(messageId, helpful, profile?.clerk_user_id)
-    // TODO: Show toast notification
-    console.log(`Message ${messageId} feedback: ${helpful ? 'helpful' : 'not helpful'}`)
+    const saved = submitChatFeedback(messageId, helpful, user?.id)
+    setFeedbackByMessage((previous) => ({
+      ...previous,
+      [messageId]: { helpful, saved }
+    }))
   }
+
+  const feedbackButtonVariant = (messageId: string, helpful: boolean) =>
+    feedbackByMessage[messageId]?.saved && feedbackByMessage[messageId]?.helpful === helpful
+      ? 'secondary'
+      : 'ghost'
 
   const handleShare = (messageId: string) => {
     const message = messages.find(m => m.id === messageId)
@@ -206,26 +218,50 @@ export function ChatModal({ open, onClose }: ChatModalProps) {
                         
                         {message.role === 'assistant' && (
                           <div className="flex items-center gap-1">
+                            {feedbackByMessage[message.id] && (
+                              <span
+                                className={`text-xs mr-1 ${
+                                  feedbackByMessage[message.id].saved
+                                    ? 'opacity-70'
+                                    : 'text-red-600'
+                                }`}
+                              >
+                                {feedbackByMessage[message.id].saved
+                                  ? 'Thanks for the feedback'
+                                  : 'Could not save feedback, please try again'}
+                              </span>
+                            )}
                             <Button
                               variant="ghost"
                               size="sm"
                               className="h-6 w-6 p-0"
+                              aria-label="Copy this answer"
                               onClick={() => handleShare(message.id)}
                             >
                               <Share2 className="w-3 h-3" />
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant={feedbackButtonVariant(message.id, true)}
                               size="sm"
                               className="h-6 w-6 p-0"
+                              aria-label="Mark this answer as helpful"
+                              aria-pressed={
+                                feedbackByMessage[message.id]?.saved === true &&
+                                feedbackByMessage[message.id]?.helpful === true
+                              }
                               onClick={() => handleFeedback(message.id, true)}
                             >
                               <ThumbsUp className="w-3 h-3" />
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant={feedbackButtonVariant(message.id, false)}
                               size="sm"
                               className="h-6 w-6 p-0"
+                              aria-label="Mark this answer as not helpful"
+                              aria-pressed={
+                                feedbackByMessage[message.id]?.saved === true &&
+                                feedbackByMessage[message.id]?.helpful === false
+                              }
                               onClick={() => handleFeedback(message.id, false)}
                             >
                               <ThumbsDown className="w-3 h-3" />

@@ -42,14 +42,18 @@ class FeedbackManager {
     }
   }
 
-  // Save feedbacks to localStorage
-  private saveFeedbacks() {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(this.storageKey, JSON.stringify(this.feedbacks))
-      } catch (error) {
-        console.error('Error saving feedbacks:', error)
-      }
+  // Save feedbacks to localStorage.
+  // Returns false when the browser refused the write (storage disabled, quota,
+  // private mode), so callers can tell the user the feedback was not kept.
+  private saveFeedbacks(): boolean {
+    if (typeof window === 'undefined') return false
+
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(this.feedbacks))
+      return true
+    } catch (error) {
+      console.error('Error saving feedbacks:', error)
+      return false
     }
   }
 
@@ -60,7 +64,7 @@ class FeedbackManager {
     userId?: string, 
     feedback?: string,
     response?: string
-  ): void {
+  ): boolean {
     const feedbackData: ChatFeedback = {
       messageId,
       helpful,
@@ -77,10 +81,12 @@ class FeedbackManager {
     this.feedbacks.push(feedbackData)
     
     // Save to localStorage
-    this.saveFeedbacks()
+    const saved = this.saveFeedbacks()
 
     // TODO: Send to analytics/backend
     this.sendToAnalytics(feedbackData)
+
+    return saved
   }
 
   // Get feedback for a specific message
@@ -164,8 +170,8 @@ export function submitChatFeedback(
   userId?: string, 
   feedback?: string,
   response?: string
-): void {
-  feedbackManager.submitFeedback(messageId, helpful, userId, feedback, response)
+): boolean {
+  return feedbackManager.submitFeedback(messageId, helpful, userId, feedback, response)
 }
 
 export function getChatFeedback(messageId: string): ChatFeedback | null {
