@@ -4,6 +4,7 @@ import { Menu, Search, Bell } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { UserButton } from '@clerk/nextjs'
+import { MobileNavigation } from "@/components/layout/sidebar"
 
 interface TopNavigationProps {
   onMenuClick: () => void
@@ -15,9 +16,11 @@ export function TopNavigation({ onMenuClick }: TopNavigationProps) {
       <div className="flex items-center justify-between h-16 px-4 md:px-6">
         {/* Left: Menu & Logo */}
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={onMenuClick} className="md:hidden" aria-label="Toggle sidebar">
-            <Menu className="h-5 w-5" />
-          </Button>
+          <MobileNavigation>
+            <Button variant="ghost" size="icon" onClick={onMenuClick} className="md:hidden" aria-label="Open navigation">
+              <Menu aria-hidden="true" className="h-5 w-5" />
+            </Button>
+          </MobileNavigation>
           <div className="hidden md:flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center">
               <span className="text-white font-bold text-sm">HG</span>
