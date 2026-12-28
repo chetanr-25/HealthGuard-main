@@ -86,7 +86,7 @@ export default function AIRiskPredictorPage() {
     <div className="min-h-screen bg-background">
       <TopNavigation onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
       <div className="flex">
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        <Sidebar open={sidebarOpen} onToggle={setSidebarOpen} />
         <main className="flex-1 overflow-auto">
           <div className="p-4 md:p-8 max-w-7xl mx-auto">
             {/* Medical Disclaimer Banner */}
@@ -135,7 +135,7 @@ export default function AIRiskPredictorPage() {
             <RiskBreakdownSection assessment={assessment} />
 
             {/* Historical Risk Chart */}
-            <HistoricalRiskChart assessment={assessment} />
+            <HistoricalRiskChart />
 
             {/* Insights Cards */}
             <InsightsCards assessment={assessment} />

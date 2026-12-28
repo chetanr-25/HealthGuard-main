@@ -54,7 +54,7 @@ export function useEmergencyContacts() {
 
       if (error) throw error
 
-      setEmergencyContacts(prev => [...prev, data].sort((a, b) => {
+    setEmergencyContacts(prev => [...prev, data].sort((a: EmergencyContact, b: EmergencyContact) => {
         const priorityOrder = { high: 0, medium: 1, low: 2 }
         return priorityOrder[a.priority] - priorityOrder[b.priority]
       }))
@@ -81,7 +81,7 @@ export function useEmergencyContacts() {
 
       setEmergencyContacts(prev => 
         prev.map(contact => contact.id === id ? data : contact)
-          .sort((a, b) => {
+          .sort((a: EmergencyContact, b: EmergencyContact) => {
             const priorityOrder = { high: 0, medium: 1, low: 2 }
             return priorityOrder[a.priority] - priorityOrder[b.priority]
           })

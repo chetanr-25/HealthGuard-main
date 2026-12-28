@@ -10,7 +10,7 @@ export function AIHealthInsights() {
   const [isContactingDoctor, setIsContactingDoctor] = useState(false)
   const [doctorContacted, setDoctorContacted] = useState(false)
 
-  const riskLevel = "low"
+  const riskLevel = "low" as "low" | "moderate" | "high"
 
   const getRiskConfig = () => {
     switch (riskLevel) {
