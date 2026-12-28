@@ -9,14 +9,27 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent } from "@/components/ui/card"
+import { useMedications } from "@/lib/hooks/useMedications"
+
+const TIMES: Record<string, string[]> = {
+  once_daily: ["09:00"],
+  twice_daily: ["09:00", "21:00"],
+  three_times_daily: ["08:00", "14:00", "20:00"],
+  weekly: [],
+  as_needed: [],
+}
 
 interface AddMedicationModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSaved?: () => void
 }
 
-export function AddMedicationModal({ open, onOpenChange }: AddMedicationModalProps) {
+export function AddMedicationModal({ open, onOpenChange, onSaved }: AddMedicationModalProps) {
   const [step, setStep] = useState(1)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState("")
+  const { addMedication } = useMedications()
   const [formData, setFormData] = useState({
     name: "",
     type: "",
@@ -45,10 +58,32 @@ export function AddMedicationModal({ open, onOpenChange }: AddMedicationModalPro
     if (step > 1) setStep(step - 1)
   }
 
-  const handleSubmit = () => {
-    console.log("Medication added:", formData)
-    onOpenChange(false)
-    setStep(1)
+  const handleSubmit = async () => {
+    const name = formData.name.trim()
+    const { dosage, unit, frequency } = formData
+    if (!name || !dosage || !unit || !frequency) {
+      setSaveError("Please fill in name, dosage, unit and frequency.")
+      return
+    }
+
+    setSaving(true)
+    setSaveError("")
+    try {
+      const saved = await addMedication({
+        name,
+        dosage: `${dosage} ${unit}`,
+        frequency,
+        times: TIMES[frequency],
+      })
+      if (!saved) throw new Error("Not saved")
+      onSaved?.()
+      onOpenChange(false)
+      setStep(1)
+    } catch {
+      setSaveError("Couldn't save the medication. Please try again.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -171,11 +206,11 @@ export function AddMedicationModal({ open, onOpenChange }: AddMedicationModalPro
                     <SelectValue placeholder="Select frequency" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="twice">Twice daily</SelectItem>
-                    <SelectItem value="thrice">Three times daily</SelectItem>
+                    <SelectItem value="once_daily">Daily</SelectItem>
+                    <SelectItem value="twice_daily">Twice daily</SelectItem>
+                    <SelectItem value="three_times_daily">Three times daily</SelectItem>
                     <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="as-needed">As needed</SelectItem>
+                    <SelectItem value="as_needed">As needed</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -324,6 +359,8 @@ export function AddMedicationModal({ open, onOpenChange }: AddMedicationModalPro
           )}
         </div>
 
+        {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+
         {/* Navigation Buttons */}
         <div className="flex gap-3 justify-between pt-6 border-t border-border">
           <Button variant="outline" onClick={handlePrev} disabled={step === 1} className="gap-2 bg-transparent">
@@ -337,8 +374,8 @@ export function AddMedicationModal({ open, onOpenChange }: AddMedicationModalPro
               <ChevronRight className="h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={handleSubmit} className="bg-success hover:bg-success/90">
-              Add Medication
+            <Button onClick={handleSubmit} disabled={saving} className="bg-success hover:bg-success/90">
+              {saving ? "Saving..." : "Add Medication"}
             </Button>
           )}
         </div>
