@@ -11,6 +11,7 @@ export interface ChatHistoryItem {
 
 export interface ChatContext {
   pregnancyWeek?: number
+  country?: string
   language?: string
   conversationHistory: ChatHistoryItem[]
 }

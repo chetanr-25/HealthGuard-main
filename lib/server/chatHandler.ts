@@ -18,6 +18,7 @@ const PROVIDER_TIMEOUT_MS = 25_000
 const chatRequestSchema = z.object({
   message: z.string().trim().min(1, 'Message is required').max(2000, 'Message is too long'),
   pregnancyWeek: z.number().int().min(0).max(42).optional(),
+  country: z.string().trim().min(2).max(32).optional(),
   language: z.string().trim().min(1).max(32).optional().default('English'),
   conversationHistory: z
     .array(
@@ -145,7 +146,7 @@ export function createChatPostHandler(overrides: Partial<ChatHandlerDeps> = {}) 
       )
     }
 
-    const { message, pregnancyWeek, language, conversationHistory } = validation.data
+    const { message, pregnancyWeek, country, language, conversationHistory } = validation.data
     const timeoutController = new AbortController()
     const timeoutId = setTimeout(() => timeoutController.abort(), PROVIDER_TIMEOUT_MS)
 
@@ -158,8 +159,9 @@ export function createChatPostHandler(overrides: Partial<ChatHandlerDeps> = {}) 
         message,
         {
           pregnancyWeek,
-          language,
-          conversationHistory,
+            country,
+            language,
+            conversationHistory,
         },
         { signal: timeoutController.signal }
       )

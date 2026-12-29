@@ -1,10 +1,12 @@
 "use client"
+import { useEmergencyInfo } from "@/lib/hooks/useEmergencyInfo"
 
 import { Phone, MessageSquare, Video, MapPin, Clock, AlertCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
 export function EmergencyContacts() {
+  const emergencyInfo = useEmergencyInfo()
   const contacts = [
     {
       id: "doctor",
@@ -36,7 +38,7 @@ export function EmergencyContacts() {
       id: "emergency",
       name: "Emergency Services",
       specialty: "Ambulance & Medical",
-      phone: "102 / 108",
+      phone: emergencyInfo.displayNumber ?? "Local emergency services",
       status: "Always Available",
       actions: [{ label: "Call Ambulance", icon: Phone, color: "bg-red-600 hover:bg-red-700", action: "call" }],
     },
@@ -55,7 +57,7 @@ export function EmergencyContacts() {
 
   const handleAction = (phone: string, action: string) => {
     if (action === "call") {
-      window.location.href = `tel:${phone}`
+      if (phone) window.location.href = "tel:" + phone
     } else if (action === "message") {
       window.location.href = `sms:${phone}`
     } else if (action === "directions") {
@@ -88,7 +90,7 @@ export function EmergencyContacts() {
                 {contact.distance && (
                   <p className="flex items-center gap-2 text-muted-foreground">
                     <MapPin className="h-4 w-4" />
-                    {contact.distance} • {contact.driveTime}
+                    {contact.distance} â€¢ {contact.driveTime}
                   </p>
                 )}
                 {contact.lastContacted && (
@@ -109,7 +111,7 @@ export function EmergencyContacts() {
                   return (
                     <Button
                       key={btn.label}
-                      onClick={() => handleAction(contact.phone, btn.action)}
+                      onClick={() => handleAction(contact.id === "emergency" ? (emergencyInfo.number ?? "") : contact.phone, btn.action)}
                       className={`w-full ${btn.color} text-white font-semibold h-12`}
                     >
                       <Icon className="h-5 w-5 mr-2" />

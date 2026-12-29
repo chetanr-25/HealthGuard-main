@@ -1,7 +1,7 @@
-// Safety guardrails for AI chatbot responses
+﻿// Safety guardrails for AI chatbot responses
 
 import { detectEmergency, type EmergencyType } from './emergencyDetection'
-import { EMERGENCY_NUMBER, MENTAL_HEALTH_HELPLINE } from './emergencyNumbers'
+import { getEmergencyInfo, MENTAL_HEALTH_HELPLINE } from './emergencyNumbers'
 
 export interface SafetyCheck {
   isEmergency: boolean
@@ -29,10 +29,11 @@ const HIGH_RISK_KEYWORDS = [
   'feel ill', 'feeling ill', 'feel unwell', 'feeling unwell'
 ]
 
-export function checkSafety(message: string, pregnancyWeek?: number): SafetyCheck {
+export function checkSafety(message: string, pregnancyWeek?: number, country?: string): SafetyCheck {
   const lowerMessage = message.toLowerCase()
   
   const emergency = detectEmergency(message, pregnancyWeek)
+  const emergencyInfo = getEmergencyInfo(country)
   
   // Check for medical advice keywords
   const hasMedicalKeywords = MEDICAL_KEYWORDS.some(keyword => 
@@ -50,9 +51,9 @@ export function checkSafety(message: string, pregnancyWeek?: number): SafetyChec
       isEmergency: true,
       requiresDoctor: true,
       riskLevel: 'critical',
-      suggestedAction: `Call ${EMERGENCY_NUMBER} or go to the nearest emergency room immediately`,
+      suggestedAction: emergencyInfo.message,
       emergencyType: emergency,
-      emergencyMessage: emergency === 'self-harm' ? generateCrisisMessage() : generateEmergencyMessage(pregnancyWeek)
+      emergencyMessage: emergency === 'self-harm' ? generateCrisisMessage(country) : generateEmergencyMessage(pregnancyWeek, country)
     }
   }
   
@@ -92,21 +93,24 @@ export function checkSafety(message: string, pregnancyWeek?: number): SafetyChec
   }
 }
 
-function generateCrisisMessage(): string {
-  const { name, number } = MENTAL_HEALTH_HELPLINE
+function generateCrisisMessage(country?: string): string {
+  const emergencyInfo = getEmergencyInfo(country)
+  const indiaHelpline = country?.toLowerCase() === 'india'
+    ? `2. **Call ${MENTAL_HEALTH_HELPLINE.name} on ${MENTAL_HEALTH_HELPLINE.number}** for free mental health support, day or night`
+    : '2. **Contact a local mental health crisis support service** for immediate support'
 
-  return `💛 **You don't have to face this alone**\n\n` +
+  return `ðŸ’› **You don't have to face this alone**\n\n` +
     `I'm really sorry you're feeling this way. Please get help now:\n\n` +
-    `1. **Call ${EMERGENCY_NUMBER} now** if you might act on these thoughts, are hurt, or are in immediate danger\n` +
-    `2. **Call ${name} on ${number}** for free mental health support, day or night\n` +
+    `1. **${emergencyInfo.message}** if you might act on these thoughts, are hurt, or are in immediate danger\n` + `${indiaHelpline}\n` +
     `3. **Tell someone you trust** and ask them to stay with you`
 }
 
-function generateEmergencyMessage(pregnancyWeek?: number): string {
-  let message = `🚨 **MEDICAL EMERGENCY DETECTED**\n\n`
+function generateEmergencyMessage(pregnancyWeek?: number, country?: string): string {
+  const emergencyInfo = getEmergencyInfo(country)
+  let message = `ðŸš¨ **MEDICAL EMERGENCY DETECTED**\n\n`
   
   message += `Based on your message, this may be a medical emergency. Please:\n\n`
-  message += `1. **Call ${EMERGENCY_NUMBER} immediately** if you're experiencing severe symptoms\n`
+  message += `1. **${emergencyInfo.message}** if you're experiencing severe symptoms\n`
   message += `2. **Go to the nearest emergency room** if you have:\n`
   message += `   - Severe abdominal pain\n`
   message += `   - Vaginal bleeding\n`
@@ -193,12 +197,12 @@ export function enhanceResponseWithSafety(response: string, safetyCheck: SafetyC
   
   // Add doctor consultation suggestion if needed
   if (safetyCheck.requiresDoctor && !safetyCheck.isEmergency) {
-    enhancedResponse += '\n\n⚠️ **Important**: Please contact your healthcare provider for personalized medical advice.'
+    enhancedResponse += '\n\nâš ï¸ **Important**: Please contact your healthcare provider for personalized medical advice.'
   }
   
   // Add general disclaimer if not present
   if (!enhancedResponse.toLowerCase().includes('disclaimer')) {
-    enhancedResponse += '\n\n⚠️ **Disclaimer**: This information is for educational purposes only and is not a substitute for professional medical advice. Always consult your healthcare provider for medical concerns.'
+    enhancedResponse += '\n\nâš ï¸ **Disclaimer**: This information is for educational purposes only and is not a substitute for professional medical advice. Always consult your healthcare provider for medical concerns.'
   }
   
   return enhancedResponse
@@ -224,14 +228,14 @@ export function getRiskLevelColor(riskLevel: string): string {
 export function getRiskLevelIcon(riskLevel: string): string {
   switch (riskLevel) {
     case 'critical':
-      return '🚨'
+      return 'ðŸš¨'
     case 'high':
-      return '⚠️'
+      return 'âš ï¸'
     case 'medium':
-      return '⚡'
+      return 'âš¡'
     case 'low':
-      return '✅'
+      return 'âœ…'
     default:
-      return '❓'
+      return 'â“'
   }
 }

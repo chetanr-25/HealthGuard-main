@@ -1,4 +1,5 @@
 "use client"
+import { useEmergencyInfo } from "@/lib/hooks/useEmergencyInfo"
 
 import { useState, useRef, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
@@ -22,7 +23,7 @@ import {
   Heart,
   Trash2
 } from 'lucide-react'
-import { EMERGENCY_NUMBER, MENTAL_HEALTH_HELPLINE } from '@/lib/emergencyNumbers'
+import { MENTAL_HEALTH_HELPLINE } from '@/lib/emergencyNumbers'
 import { useChat } from '@/lib/hooks/useChat'
 import { submitChatFeedback } from '@/lib/feedback'
 
@@ -32,6 +33,7 @@ interface ChatModalProps {
 }
 
 export function ChatModal({ open, onClose }: ChatModalProps) {
+  const emergencyInfo = useEmergencyInfo()
   const {
     messages,
     isLoading,
@@ -158,11 +160,11 @@ export function ChatModal({ open, onClose }: ChatModalProps) {
             <AlertDescription className="text-red-800">
               {emergency === 'self-harm' ? (
                 <>
-                  <strong>You are not alone:</strong> Call {EMERGENCY_NUMBER} if you are in immediate danger, or {MENTAL_HEALTH_HELPLINE.name} on {MENTAL_HEALTH_HELPLINE.number} for support.
+                  <strong>You are not alone:</strong> Call {emergencyInfo.displayNumber ?? "local emergency services"} if you are in immediate danger, {emergencyInfo.country === "India" ? "or Tele-MANAS on 14416 for support." : "or contact your local crisis support service."}
                 </>
               ) : (
                 <>
-                  <strong>Emergency Detected:</strong> Please call {EMERGENCY_NUMBER} or go to the emergency room immediately.
+                  <strong>Emergency Detected:</strong> Please call {emergencyInfo.displayNumber ?? "local emergency services"} or go to the emergency room immediately.
                 </>
               )}
               <Button 
@@ -341,7 +343,7 @@ export function ChatModal({ open, onClose }: ChatModalProps) {
           
           <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
             <span>Press Enter to send</span>
-            <span>For education only. This chat can miss emergencies. If you are worried, call {EMERGENCY_NUMBER}.</span>
+            <span>For education only. This chat can miss emergencies. If you are worried, call {emergencyInfo.displayNumber ?? "local emergency services"}.</span>
           </div>
         </div>
       </DialogContent>
