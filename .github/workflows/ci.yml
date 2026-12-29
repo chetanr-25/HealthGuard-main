@@ -43,10 +43,5 @@ jobs:
           OPENAI_API_KEY: placeholder_openai_key_for_ci
         run: npm run build
 
-      # Note: ESLint is not currently installed in devDependencies and
-      # next.config.mjs sets ignoreBuildErrors/ignoreDuringBuilds to true.
-      # Once ESLint and TypeScript errors are cleaned up, add `npm run lint`
-      # and `npx tsc --noEmit` as required steps here.
-      - name: Type check (informational)
-        continue-on-error: true
+      - name: Type check
         run: npx tsc --noEmit

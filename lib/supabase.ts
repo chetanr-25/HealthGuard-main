@@ -18,6 +18,9 @@ export interface Database {
           due_date: string | null
           blood_type: string | null
           pregnancy_week: number | null
+          profile_complete: boolean
+          onboarding_completed: boolean
+          last_assessment_date: string | null
           created_at: string
           updated_at: string
         }
@@ -29,6 +32,9 @@ export interface Database {
           due_date?: string | null
           blood_type?: string | null
           pregnancy_week?: number | null
+          profile_complete?: boolean
+          onboarding_completed?: boolean
+          last_assessment_date?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -40,6 +46,9 @@ export interface Database {
           due_date?: string | null
           blood_type?: string | null
           pregnancy_week?: number | null
+          profile_complete?: boolean
+          onboarding_completed?: boolean
+          last_assessment_date?: string | null
           created_at?: string
           updated_at?: string
         }
