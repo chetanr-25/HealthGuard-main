@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useUser } from '@/lib/hooks/useUser'
-import { supabase, Tables, Inserts, Updates } from '@/lib/supabase'
+import { type Tables, type Inserts, type Updates } from '@/lib/supabase'
+import { useSupabase } from '@/lib/hooks/useSupabase'
 
 type Medication = Tables<'medications'>
 type MedicationInsert = Inserts<'medications'>
@@ -13,6 +14,7 @@ type MedicationLogUpdate = Updates<'medication_logs'>
 
 export function useMedications() {
   const { user } = useUser()
+  const supabase = useSupabase()
   const [medications, setMedications] = useState<Medication[]>([])
   const [medicationLogs, setMedicationLogs] = useState<MedicationLog[]>([])
   const [loading, setLoading] = useState(true)

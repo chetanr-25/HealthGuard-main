@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useUser } from '@/lib/hooks/useUser'
-import { supabase, Inserts, Updates } from '@/lib/supabase'
+import { type Inserts, type Updates } from '@/lib/supabase'
+import { useSupabase } from '@/lib/hooks/useSupabase'
 import { type Appointment, compareByStart, isUpcoming } from '@/lib/appointments'
 
 type AppointmentInsert = Inserts<'appointments'>
@@ -10,6 +11,7 @@ type AppointmentUpdate = Updates<'appointments'>
 
 export function useAppointments() {
   const { user, loading: userLoading, error: userError, refetch: refetchUser } = useUser()
+  const supabase = useSupabase()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

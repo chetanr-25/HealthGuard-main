@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useUser as useClerkUser } from '@clerk/nextjs'
-import { supabase, Tables, Inserts, Updates } from '@/lib/supabase'
+import { type Tables, type Inserts, type Updates } from '@/lib/supabase'
+import { useSupabase } from '@/lib/hooks/useSupabase'
 
 type SupabaseUser = Tables<'users'>
 type UserInsert = Inserts<'users'>
@@ -34,6 +35,7 @@ export interface UserProfile {
 
 export function useUserProfile() {
   const { user: clerkUser, isLoaded: clerkLoaded } = useClerkUser()
+  const supabase = useSupabase()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

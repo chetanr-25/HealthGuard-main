@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { ClerkProvider } from '@clerk/nextjs'
+import { SupabaseAuthSync } from '@/components/auth/supabase-auth-sync'
 import { PageTransition } from '@/components/ui/page-transition'
 import './globals.css'
 
@@ -21,6 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
+      <SupabaseAuthSync />
       <html lang="en">
         <body className={`font-sans antialiased`}>
           <PageTransition>

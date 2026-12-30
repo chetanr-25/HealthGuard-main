@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useUser as useClerkUser } from '@clerk/nextjs'
-import { supabase, Tables, Inserts, Updates } from '@/lib/supabase'
+import { type Tables, type Inserts, type Updates } from '@/lib/supabase'
+import { useSupabase } from '@/lib/hooks/useSupabase'
 
 type User = Tables<'users'>
 type UserInsert = Inserts<'users'>
@@ -10,6 +11,7 @@ type UserUpdate = Updates<'users'>
 
 export function useUser() {
   const { user: clerkUser, isLoaded } = useClerkUser()
+  const supabase = useSupabase()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

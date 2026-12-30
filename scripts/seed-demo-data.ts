@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { getSupabaseAdminClient } from '../lib/server/supabaseAdmin'
 
 // Demo user data for hackathon
 const DEMO_USER_DATA = {
@@ -169,9 +169,7 @@ const DEMO_AI_ASSESSMENT = {
 }
 
 export async function seedDemoData() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  const supabase = createClient(supabaseUrl, supabaseKey)
+  const supabase = getSupabaseAdminClient()
 
   try {
     console.log('🌱 Seeding demo data...')

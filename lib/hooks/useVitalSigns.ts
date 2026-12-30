@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useUser } from '@/lib/hooks/useUser'
-import { supabase, Tables, Inserts, Updates } from '@/lib/supabase'
+import { type Tables, type Inserts, type Updates } from '@/lib/supabase'
+import { useSupabase } from '@/lib/hooks/useSupabase'
 
 type VitalSign = Tables<'vital_signs'>
 type VitalSignInsert = Inserts<'vital_signs'>
@@ -10,6 +11,7 @@ type VitalSignUpdate = Updates<'vital_signs'>
 
 export function useVitalSigns() {
   const { user } = useUser()
+  const supabase = useSupabase()
   const [vitalSigns, setVitalSigns] = useState<VitalSign[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { useUser } from '@clerk/nextjs'
-import { supabase } from '@/lib/supabase'
+import { useSupabase } from '@/lib/hooks/useSupabase'
 import { RealtimeChannel } from '@supabase/supabase-js'
 
 export function useRealtimeVitalSigns() {
   const { user } = useUser()
+  const supabase = useSupabase()
   const [channel, setChannel] = useState<RealtimeChannel | null>(null)
   const [isConnected, setIsConnected] = useState(false)
 
@@ -42,7 +43,7 @@ export function useRealtimeVitalSigns() {
       setChannel(null)
       setIsConnected(false)
     }
-  }, [user])
+  }, [user, supabase])
 
   return {
     channel,

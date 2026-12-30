@@ -4,18 +4,23 @@ This document outlines the complete Supabase backend integration for the HealthG
 
 ## 🚀 Quick Start
 
-### 1. Database Setup
+### 1. Enable Clerk Third-Party Auth in Supabase
+1. In the **Clerk Dashboard**, enable the **Supabase** integration (`Configure → Integrations → Supabase`) and copy your Clerk **Domain** (`https://<your-clerk-domain>`).
+2. In the **Supabase Dashboard**, go to **Authentication → Sign In / Providers → Add provider → Third-Party Auth → Clerk** and paste your Clerk Domain so Supabase trusts Clerk session JWTs (`auth.jwt() ->> 'sub'`).
+
+### 2. Database Setup
 1. Go to your Supabase project dashboard
 2. Navigate to the SQL Editor
 3. Copy and paste the contents of `database/schema.sql`
-4. Run the SQL script to create all tables, indexes, and policies
+4. Run the SQL script to create all tables, indexes, and RLS policies (including `smart_suggestions`)
  
-### 2. Environment Variables
-Create a local `.env.local` file from `.env.example` and supply credentials from your own Supabase project. Never copy credentials from documentation or commit `.env.local`.
+### 3. Environment Variables
+Create a local `.env.local` file from `.env.example` and supply credentials from your own Supabase and Clerk projects. Never copy credentials from documentation or commit `.env.local`.
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key # server-only (used by seeding & admin API routes)
 ```
 
 ## 📊 Database Schema

@@ -3,7 +3,36 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+export type AccessTokenProvider = () => Promise<string | null>
+
+let registeredAccessTokenProvider: AccessTokenProvider | null = null
+
+/**
+ * Registers the active Clerk session token getter for the shared client-side Supabase instance.
+ * Pass null when signed out so stale session tokens are never reused.
+ */
+export function setSupabaseAccessTokenProvider(provider: AccessTokenProvider | null): void {
+  registeredAccessTokenProvider = provider
+}
+
+export async function getRegisteredSupabaseAccessToken(): Promise<string | null> {
+  if (!registeredAccessTokenProvider) return null
+  return (await registeredAccessTokenProvider()) ?? null
+}
+
+/**
+ * Creates a browser/client Supabase instance configured with Clerk's Third-Party Auth
+ * `accessToken` callback so PostgREST and Realtime requests include the Clerk JWT for RLS.
+ */
+export function createClerkSupabaseClient(
+  accessToken: AccessTokenProvider = getRegisteredSupabaseAccessToken
+) {
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    accessToken,
+  })
+}
+
+export const supabase = createClerkSupabaseClient()
 
 // Database types
 export interface Database {

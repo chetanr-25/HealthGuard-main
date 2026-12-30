@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useUser } from '@/lib/hooks/useUser'
-import { supabase, Tables, Inserts, Updates } from '@/lib/supabase'
+import { type Tables, type Inserts, type Updates } from '@/lib/supabase'
+import { useSupabase } from '@/lib/hooks/useSupabase'
 
 type EmergencyContact = Tables<'emergency_contacts'>
 type EmergencyContactInsert = Inserts<'emergency_contacts'>
@@ -10,6 +11,7 @@ type EmergencyContactUpdate = Updates<'emergency_contacts'>
 
 export function useEmergencyContacts() {
   const { user } = useUser()
+  const supabase = useSupabase()
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
