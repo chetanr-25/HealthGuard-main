@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -195,8 +195,8 @@ export function LanguageRegionSettings() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="celsius">Celsius (Ãƒâ€šÃ‚Â°C)</SelectItem>
-                <SelectItem value="fahrenheit">Fahrenheit (Ãƒâ€šÃ‚Â°F)</SelectItem>
+                <SelectItem value="celsius">Celsius (°C)</SelectItem>
+                <SelectItem value="fahrenheit">Fahrenheit (°F)</SelectItem>
               </SelectContent>
             </Select>
           </div>
