@@ -3,6 +3,14 @@
 import { useState, useEffect } from 'react'
 import { useUser as useClerkUser } from '@clerk/nextjs'
 import { supabase, Tables, Inserts, Updates } from '@/lib/supabase'
+import {
+  calculateGestationalAge,
+  getDaysUntilDate,
+  normalizePreExistingConditions,
+  normalizePregnancyComplications,
+  type PreExistingConditions,
+  type PregnancyComplications,
+} from '@/lib/pregnancySettings'
 
 type SupabaseUser = Tables<'users'>
 type UserInsert = Inserts<'users'>
@@ -28,6 +36,17 @@ export interface UserProfile {
   profileComplete: boolean
   onboardingCompleted: boolean
   lastAssessmentDate: string | null
+  pregnancyNumber: string | null
+  livingChildren: number | null
+  pregnancyType: 'single' | 'twins' | 'triplets' | null
+  highRisk: boolean
+  obgynName: string | null
+  hospitalName: string | null
+  doctorPhone: string | null
+  nextAppointment: string | null
+  preExistingConditions: PreExistingConditions
+  pregnancyComplications: PregnancyComplications
+  allergies: string | null
   createdAtSupabase: string
   updatedAt: string
 }
@@ -103,7 +122,11 @@ export function useUserProfile() {
 
   // Update user profile
   const updateProfile = async (updates: Partial<UserUpdate>) => {
-    if (!profile) return
+    if (!profile) {
+      const msg = 'User profile is not loaded yet.'
+      setError(msg)
+      throw new Error(msg)
+    }
 
     try {
       setError(null)
@@ -204,12 +227,8 @@ export function useUserProfile() {
 
   // Calculate current pregnancy week based on due date
   const calculatePregnancyWeek = (dueDate: string) => {
-    const due = new Date(dueDate)
-    const today = new Date()
-    const diffTime = due.getTime() - today.getTime()
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-    const weeks = Math.floor((280 - diffDays) / 7)
-    return Math.max(0, Math.min(42, weeks))
+    const age = calculateGestationalAge(dueDate)
+    return age ? age.weeks : 0
   }
 
   // Get current pregnancy week
@@ -239,10 +258,7 @@ export function useUserProfile() {
   // Get days until due date
   const getDaysUntilDue = () => {
     if (!profile?.dueDate) return null
-    const due = new Date(profile.dueDate)
-    const today = new Date()
-    const diffTime = due.getTime() - today.getTime()
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    return getDaysUntilDate(profile.dueDate)
   }
 
   // Check if profile needs onboarding
@@ -273,17 +289,36 @@ export function useUserProfile() {
       dueDate: supabaseUser.due_date,
       bloodType: supabaseUser.blood_type,
       pregnancyWeek: supabaseUser.pregnancy_week,
-      profileComplete: supabaseUser.profile_complete,
-      onboardingCompleted: supabaseUser.onboarding_completed,
-      lastAssessmentDate: supabaseUser.last_assessment_date,
+      profileComplete: Boolean(supabaseUser.profile_complete),
+      onboardingCompleted: Boolean(supabaseUser.onboarding_completed),
+      lastAssessmentDate: supabaseUser.last_assessment_date ?? null,
+      pregnancyNumber: supabaseUser.pregnancy_number ?? null,
+      livingChildren: supabaseUser.living_children ?? null,
+      pregnancyType: supabaseUser.pregnancy_type ?? null,
+      highRisk: Boolean(supabaseUser.high_risk),
+      obgynName: supabaseUser.obgyn_name ?? null,
+      hospitalName: supabaseUser.hospital_name ?? null,
+      doctorPhone: supabaseUser.doctor_phone ?? null,
+      nextAppointment: supabaseUser.next_appointment ?? null,
+      preExistingConditions: normalizePreExistingConditions(
+        supabaseUser.pre_existing_conditions as Partial<PreExistingConditions> | null,
+      ),
+      pregnancyComplications: normalizePregnancyComplications(
+        supabaseUser.pregnancy_complications as Partial<PregnancyComplications> | null,
+      ),
+      allergies: supabaseUser.allergies ?? null,
       createdAtSupabase: supabaseUser.created_at,
       updatedAt: supabaseUser.updated_at
     }
   }
 
   useEffect(() => {
-    if (clerkUser && clerkLoaded) {
+    if (!clerkLoaded) return
+    if (clerkUser) {
       fetchOrCreateProfile()
+    } else {
+      setProfile(null)
+      setLoading(false)
     }
   }, [clerkUser, clerkLoaded])
 
