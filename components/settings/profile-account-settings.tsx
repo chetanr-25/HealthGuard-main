@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog"
 
 export function ProfileAccountSettings() {
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null)
@@ -24,6 +25,7 @@ export function ProfileAccountSettings() {
   })
   const [hasChanges, setHasChanges] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -215,8 +217,10 @@ export function ProfileAccountSettings() {
                 Deactivate Account
               </Button>
               <Button
+                type="button"
                 variant="outline"
                 className="w-full justify-start text-destructive hover:text-destructive bg-transparent"
+                onClick={() => setDeleteDialogOpen(true)}
               >
                 Delete Account
               </Button>
@@ -224,6 +228,8 @@ export function ProfileAccountSettings() {
           </div>
         </CardContent>
       </Card>
+
+      <DeleteAccountDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} />
     </div>
   )
 }
