@@ -77,7 +77,7 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
       }))
 
     // Checked in the browser too, so help still shows if the request fails.
-    const safetyCheck = checkSafety(trimmed, profile?.pregnancyWeek ?? undefined)
+    const safetyCheck = checkSafety(trimmed, profile?.pregnancyWeek ?? undefined, localStorage.getItem('emergency-country') ?? 'india')
     if (safetyCheck.emergencyType) {
       setEmergency(safetyCheck.emergencyType)
     }
@@ -100,6 +100,7 @@ Remember, I'm here for educational purposes only. Always consult your healthcare
         body: JSON.stringify({
           message: trimmed,
           pregnancyWeek: profile?.pregnancyWeek ?? undefined,
+          country: localStorage.getItem('emergency-country') ?? 'india',
           language: 'English',
           conversationHistory: historyPayload,
         }),

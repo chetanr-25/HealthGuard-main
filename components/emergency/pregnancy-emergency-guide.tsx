@@ -1,4 +1,5 @@
 "use client"
+import { useEmergencyInfo } from "@/lib/hooks/useEmergencyInfo"
 
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
@@ -99,6 +100,7 @@ const emergencyGuides = [
 ]
 
 export function PregnancyEmergencyGuide() {
+  const emergencyInfo = useEmergencyInfo()
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null)
 
   return (
@@ -152,7 +154,7 @@ export function PregnancyEmergencyGuide() {
 
                 <Button
                   className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold h-12"
-                  onClick={() => (window.location.href = "tel:102")}
+                  onClick={() => emergencyInfo.number && (window.location.href = "tel:" + emergencyInfo.number)}
                 >
                   Call Emergency Services
                 </Button>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -8,6 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export function LanguageRegionSettings() {
   const [language, setLanguage] = useState("english")
   const [region, setRegion] = useState("india")
+  useEffect(() => {
+    const saved = localStorage.getItem("emergency-country")
+    if (saved) setRegion(saved)
+  }, [])
   const [dateFormat, setDateFormat] = useState("dd-mm-yyyy")
   const [timeFormat, setTimeFormat] = useState("12-hour")
   const [weightUnit, setWeightUnit] = useState("kg")
@@ -78,6 +82,11 @@ export function LanguageRegionSettings() {
                 <SelectItem value="uk">United Kingdom</SelectItem>
                 <SelectItem value="canada">Canada</SelectItem>
                 <SelectItem value="australia">Australia</SelectItem>
+                <SelectItem value="newzealand">New Zealand</SelectItem>
+                <SelectItem value="france">France</SelectItem>
+                <SelectItem value="germany">Germany</SelectItem>
+                <SelectItem value="italy">Italy</SelectItem>
+                <SelectItem value="spain">Spain</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -228,7 +237,7 @@ export function LanguageRegionSettings() {
         </CardContent>
       </Card>
 
-      <Button className="w-full">Save Changes</Button>
+      <Button className="w-full" onClick={() => { localStorage.setItem("emergency-country", region); window.dispatchEvent(new Event("emergency-country-change")) }}>Save Changes</Button>
     </div>
   )
 }

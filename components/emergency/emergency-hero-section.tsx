@@ -1,11 +1,13 @@
 "use client"
+import { useEmergencyInfo } from "@/lib/hooks/useEmergencyInfo"
 
 import { Phone, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export function EmergencyHeroSection() {
+  const emergencyInfo = useEmergencyInfo()
   const handleEmergencyCall = () => {
-    window.location.href = "tel:102"
+    if (emergencyInfo.number) window.location.href = "tel:" + emergencyInfo.number
   }
 
   return (
@@ -21,7 +23,7 @@ export function EmergencyHeroSection() {
           <span>CALL EMERGENCY SERVICES</span>
         </button>
         <div className="mt-4 text-white text-center space-y-2">
-          <p className="text-lg md:text-xl font-bold">102 / 108</p>
+          <p className="text-lg md:text-xl font-bold">{emergencyInfo.displayNumber ?? "Local emergency services"}</p>
           <p className="text-sm md:text-base flex items-center justify-center gap-2">
             <MapPin className="h-4 w-4" />
             Location will be shared
@@ -41,7 +43,7 @@ export function EmergencyHeroSection() {
 
       {/* Critical Disclaimer */}
       <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4 text-center">
-        <p className="text-sm font-semibold text-red-900">⚠️ This app does not replace emergency medical services</p>
+        <p className="text-sm font-semibold text-red-900">âš ï¸ This app does not replace emergency medical services</p>
         <p className="text-xs text-red-800 mt-1">
           When in doubt, always call emergency services. Trust your instincts.
         </p>

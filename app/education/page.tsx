@@ -1,4 +1,4 @@
-"use client"
+  "use client"
 
 import { useState } from "react"
 import { TopNavigation } from "@/components/layout/top-navigation"
@@ -13,13 +13,12 @@ import { NutritionTab } from "@/components/education/nutrition-tab"
 import { BabyCareTab } from "@/components/education/baby-care-tab"
 import { LaborDeliveryTab } from "@/components/education/labor-delivery-tab"
 import { PostpartumTab } from "@/components/education/postpartum-tab"
-import { LanguageSelector } from "@/components/education/language-selector"
+import { SearchableEducationContent } from "@/components/education/searchable-education-content"
 import { AskAIButton } from "@/components/education/ask-ai-button"
 
 export default function EducationPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
-  const [language, setLanguage] = useState("en")
 
   return (
     <div className="flex h-screen bg-background">
@@ -37,7 +36,7 @@ export default function EducationPage() {
                   <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">Education & Resources</h1>
                   <p className="text-muted-foreground">Learn everything about your pregnancy journey</p>
                 </div>
-                <LanguageSelector language={language} onLanguageChange={setLanguage} />
+                
               </div>
             </div>
           </div>
@@ -85,31 +84,45 @@ export default function EducationPage() {
               </TabsList>
 
               <TabsContent value="for-you" className="space-y-8 animate-fade-in">
-                <ForYouTab searchQuery={searchQuery} />
+                <SearchableEducationContent searchQuery={searchQuery}>
+<ForYouTab searchQuery={searchQuery} />
+</SearchableEducationContent>
               </TabsContent>
 
               <TabsContent value="stages" className="space-y-8 animate-fade-in">
-                <PregnancyStagesTab />
+                <SearchableEducationContent searchQuery={searchQuery}>
+              <PregnancyStagesTab searchQuery={searchQuery} />
+            </SearchableEducationContent>
               </TabsContent>
 
               <TabsContent value="wellness" className="space-y-8 animate-fade-in">
-                <HealthWellnessTab />
+                <SearchableEducationContent searchQuery={searchQuery}>
+              <HealthWellnessTab />
+            </SearchableEducationContent>
               </TabsContent>
 
               <TabsContent value="nutrition" className="space-y-8 animate-fade-in">
-                <NutritionTab />
+                <SearchableEducationContent searchQuery={searchQuery}>
+              <NutritionTab />
+            </SearchableEducationContent>
               </TabsContent>
 
               <TabsContent value="baby" className="space-y-8 animate-fade-in">
-                <BabyCareTab />
+                <SearchableEducationContent searchQuery={searchQuery}>
+              <BabyCareTab />
+            </SearchableEducationContent>
               </TabsContent>
 
               <TabsContent value="labor" className="space-y-8 animate-fade-in">
-                <LaborDeliveryTab />
+                <SearchableEducationContent searchQuery={searchQuery}>
+              <LaborDeliveryTab />
+            </SearchableEducationContent>
               </TabsContent>
 
               <TabsContent value="postpartum" className="space-y-8 animate-fade-in">
-                <PostpartumTab />
+                <SearchableEducationContent searchQuery={searchQuery}>
+              <PostpartumTab />
+            </SearchableEducationContent>
               </TabsContent>
             </Tabs>
           </div>

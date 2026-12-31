@@ -1,4 +1,5 @@
 "use client"
+import { useEmergencyInfo } from "@/lib/hooks/useEmergencyInfo"
 
 import { AlertTriangle, AlertCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -31,7 +32,7 @@ const warningCategories = [
     signs: [
       "Moderate bleeding",
       "Persistent vomiting",
-      "High fever (>100.4°F)",
+      "High fever (>100.4Â°F)",
       "Painful urination",
       "Decreased fetal movement",
       "Severe pelvic pain",
@@ -41,6 +42,7 @@ const warningCategories = [
 ]
 
 export function WarningSignsSection() {
+  const emergencyInfo = useEmergencyInfo()
   return (
     <div className="space-y-4">
       <h2 className="text-2xl font-bold text-foreground mb-4">When to Seek Emergency Care</h2>
@@ -60,14 +62,14 @@ export function WarningSignsSection() {
                 <ul className="space-y-2">
                   {category.signs.map((sign, signIdx) => (
                     <li key={signIdx} className="flex gap-3 text-sm">
-                      <span className={`${category.iconColor} font-bold flex-shrink-0`}>•</span>
+                      <span className={`${category.iconColor} font-bold flex-shrink-0`}>â€¢</span>
                       <span className="text-foreground">{sign}</span>
                     </li>
                   ))}
                 </ul>
                 <Button
                   className={`w-full ${category.buttonColor} text-white font-semibold h-12`}
-                  onClick={() => (window.location.href = "tel:102")}
+                  onClick={() => emergencyInfo.number && (window.location.href = "tel:" + emergencyInfo.number)}
                 >
                   {category.title.includes("IMMEDIATE") ? "Call Emergency Now" : "Call Doctor"}
                 </Button>

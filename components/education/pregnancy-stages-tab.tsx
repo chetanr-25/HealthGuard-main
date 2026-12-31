@@ -6,7 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown } from "lucide-react"
 import { useState } from "react"
 
-export function PregnancyStagesTab() {
+export function PregnancyStagesTab({ searchQuery = "" }: { searchQuery?: string }) {
   const [expandedTrimester, setExpandedTrimester] = useState<string | null>("first")
 
   const trimesters = [
@@ -54,7 +54,7 @@ export function PregnancyStagesTab() {
       {trimesters.map((trimester) => (
         <Collapsible
           key={trimester.id}
-          open={expandedTrimester === trimester.id}
+          open={searchQuery.trim() ? true : expandedTrimester === trimester.id}
           onOpenChange={() => setExpandedTrimester(expandedTrimester === trimester.id ? null : trimester.id)}
         >
           <Card className={`bg-gradient-to-r ${trimester.color} border-border overflow-hidden`}>

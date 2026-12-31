@@ -1,4 +1,5 @@
 "use client"
+import { useEmergencyInfo } from "@/lib/hooks/useEmergencyInfo"
 
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,13 +17,14 @@ const emergencyStatuses = [
 ]
 
 export function EmergencyStatusSelector() {
+  const emergencyInfo = useEmergencyInfo()
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null)
 
   const getActionSteps = (statusId: string) => {
     const steps: Record<string, { actions: string[]; warnings: string[]; info: string[] }> = {
       bleeding: {
         actions: [
-          "Call emergency services immediately (102/108)",
+          emergencyInfo.message,
           "Lie down and elevate your legs",
           "Do not panic - stay calm",
           "Note the amount and color of bleeding",
@@ -199,14 +201,14 @@ export function EmergencyStatusSelector() {
             <div>
               <h4 className="font-bold text-orange-900 mb-2 flex items-center gap-2">
                 <span className="bg-orange-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">
-                  ⚠
+                  âš 
                 </span>
                 What NOT to Do
               </h4>
               <ul className="space-y-2 ml-8">
                 {selectedData.warnings.map((warning, idx) => (
                   <li key={idx} className="text-sm text-foreground flex gap-2">
-                    <span className="text-orange-600 font-bold">•</span>
+                    <span className="text-orange-600 font-bold">â€¢</span>
                     <span>{warning}</span>
                   </li>
                 ))}
@@ -217,14 +219,14 @@ export function EmergencyStatusSelector() {
             <div>
               <h4 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
                 <span className="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">
-                  ℹ
+                  â„¹
                 </span>
                 Tell Emergency Services
               </h4>
               <ul className="space-y-2 ml-8">
                 {selectedData.info.map((info, idx) => (
                   <li key={idx} className="text-sm text-foreground flex gap-2">
-                    <span className="text-blue-600 font-bold">•</span>
+                    <span className="text-blue-600 font-bold">â€¢</span>
                     <span>{info}</span>
                   </li>
                 ))}

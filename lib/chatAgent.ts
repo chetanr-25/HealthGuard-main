@@ -140,7 +140,7 @@ Always include appropriate medical disclaimers.`
   }> {
     try {
       // Check for emergency
-      const safetyCheck = checkSafety(message, context.pregnancyWeek)
+      const safetyCheck = checkSafety(message, context.pregnancyWeek, context.country)
       const isEmergency = safetyCheck.isEmergency
       const requiresDoctor = safetyCheck.requiresDoctor || this.checkRequiresDoctor(message)
 
@@ -160,7 +160,7 @@ Always include appropriate medical disclaimers.`
       const validation = validateAIResponse(response)
       let enhancedResponse = enhanceResponseWithSafety(response, safetyCheck)
       if (!validation.isSafe && !enhancedResponse.toLowerCase().includes('disclaimer')) {
-        enhancedResponse += '\n\n⚠️ **Disclaimer**: This information is for educational purposes only and is not a substitute for professional medical advice. Always consult your healthcare provider for medical concerns.'
+        enhancedResponse += '\n\nâš ï¸ **Disclaimer**: This information is for educational purposes only and is not a substitute for professional medical advice. Always consult your healthcare provider for medical concerns.'
       }
 
       // Generate suggested questions
@@ -191,7 +191,7 @@ Always include appropriate medical disclaimers.`
     suggestedQuestions: string[]
     stream: AsyncGenerator<{ type: 'delta'; text: string } | { type: 'done'; isSafe: boolean }, void, unknown>
   } {
-    const safetyCheck = checkSafety(message, context.pregnancyWeek)
+    const safetyCheck = checkSafety(message, context.pregnancyWeek, context.country)
     const isEmergency = safetyCheck.isEmergency
     const requiresDoctor = safetyCheck.requiresDoctor || this.checkRequiresDoctor(message)
     const suggestedQuestions = this.generateSuggestedQuestions(message, context.pregnancyWeek)
@@ -233,11 +233,11 @@ Always include appropriate medical disclaimers.`
       const validation = validateAIResponse(accumulated)
       let suffix = ''
       if (safetyCheck.requiresDoctor && !safetyCheck.isEmergency) {
-        suffix += '\n\n⚠️ **Important**: Please contact your healthcare provider for personalized medical advice.'
+        suffix += '\n\nâš ï¸ **Important**: Please contact your healthcare provider for personalized medical advice.'
       }
       if (!accumulated.toLowerCase().includes('disclaimer') || !validation.isSafe) {
         if (!accumulated.toLowerCase().includes('disclaimer')) {
-          suffix += '\n\n⚠️ **Disclaimer**: This information is for educational purposes only and is not a substitute for professional medical advice. Always consult your healthcare provider for medical concerns.'
+          suffix += '\n\nâš ï¸ **Disclaimer**: This information is for educational purposes only and is not a substitute for professional medical advice. Always consult your healthcare provider for medical concerns.'
         }
       }
 

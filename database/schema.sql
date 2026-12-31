@@ -15,6 +15,17 @@ CREATE TABLE IF NOT EXISTS users (
     profile_complete BOOLEAN DEFAULT false,
     onboarding_completed BOOLEAN DEFAULT false,
     last_assessment_date TIMESTAMP WITH TIME ZONE,
+    pregnancy_number TEXT,
+    living_children INTEGER CHECK (living_children >= 0),
+    pregnancy_type TEXT CHECK (pregnancy_type IN ('single', 'twins', 'triplets')),
+    high_risk BOOLEAN DEFAULT false,
+    obgyn_name TEXT,
+    hospital_name TEXT,
+    doctor_phone TEXT,
+    next_appointment DATE,
+    pre_existing_conditions JSONB DEFAULT '{}'::jsonb,
+    pregnancy_complications JSONB DEFAULT '{}'::jsonb,
+    allergies TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

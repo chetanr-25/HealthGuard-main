@@ -1,4 +1,5 @@
 "use client"
+import { useEmergencyInfo } from "@/lib/hooks/useEmergencyInfo"
 
 import { AlertCircle, Shield, Phone } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -6,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
 export function MedicalDisclaimers() {
+  const emergencyInfo = useEmergencyInfo()
   return (
     <div className="space-y-4 mb-8">
       {/* Critical Safety Banner */}
@@ -27,9 +29,9 @@ export function MedicalDisclaimers() {
                 If you experience severe symptoms like severe headache, vision changes, severe abdominal pain, 
                 vaginal bleeding, or decreased fetal movement, contact your healthcare provider immediately or call emergency services.
               </p>
-              <Button variant="outline" size="sm" className="border-orange-300 text-orange-700 hover:bg-orange-100">
+              <Button variant="outline" size="sm" className="border-orange-300 text-orange-700 hover:bg-orange-100" onClick={() => emergencyInfo.number && (window.location.href = "tel:" + emergencyInfo.number)}>
                 <Phone className="h-4 w-4 mr-2" />
-                Call Emergency: 911
+                Call Emergency: {emergencyInfo.displayNumber ?? "Local emergency services"}
               </Button>
             </div>
           </div>

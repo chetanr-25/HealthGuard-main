@@ -47,6 +47,20 @@ export interface Database {
           due_date: string | null
           blood_type: string | null
           pregnancy_week: number | null
+          profile_complete: boolean
+          onboarding_completed: boolean
+          last_assessment_date: string | null
+          pregnancy_number: string | null
+          living_children: number | null
+          pregnancy_type: 'single' | 'twins' | 'triplets' | null
+          high_risk: boolean | null
+          obgyn_name: string | null
+          hospital_name: string | null
+          doctor_phone: string | null
+          next_appointment: string | null
+          pre_existing_conditions: Record<string, boolean | string> | null
+          pregnancy_complications: Record<string, boolean | string> | null
+          allergies: string | null
           created_at: string
           updated_at: string
         }
@@ -58,6 +72,20 @@ export interface Database {
           due_date?: string | null
           blood_type?: string | null
           pregnancy_week?: number | null
+          profile_complete?: boolean
+          onboarding_completed?: boolean
+          last_assessment_date?: string | null
+          pregnancy_number?: string | null
+          living_children?: number | null
+          pregnancy_type?: 'single' | 'twins' | 'triplets' | null
+          high_risk?: boolean | null
+          obgyn_name?: string | null
+          hospital_name?: string | null
+          doctor_phone?: string | null
+          next_appointment?: string | null
+          pre_existing_conditions?: Record<string, boolean | string> | null
+          pregnancy_complications?: Record<string, boolean | string> | null
+          allergies?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -69,6 +97,20 @@ export interface Database {
           due_date?: string | null
           blood_type?: string | null
           pregnancy_week?: number | null
+          profile_complete?: boolean
+          onboarding_completed?: boolean
+          last_assessment_date?: string | null
+          pregnancy_number?: string | null
+          living_children?: number | null
+          pregnancy_type?: 'single' | 'twins' | 'triplets' | null
+          high_risk?: boolean | null
+          obgyn_name?: string | null
+          hospital_name?: string | null
+          doctor_phone?: string | null
+          next_appointment?: string | null
+          pre_existing_conditions?: Record<string, boolean | string> | null
+          pregnancy_complications?: Record<string, boolean | string> | null
+          allergies?: string | null
           created_at?: string
           updated_at?: string
         }
