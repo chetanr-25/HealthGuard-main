@@ -139,6 +139,23 @@ function calculateStreakDays(logs: Array<{ taken: boolean; taken_at: string | nu
   return streak
 }
 
+interface MedicationLogRow {
+  status: 'pending' | 'taken' | 'missed'
+  taken_time: string | null
+  scheduled_time: string
+}
+
+/** Maps medication_logs rows to the shape used below, leaving out doses that are not due yet. */
+function toDoseLogs(rows: MedicationLogRow[], now = Date.now()) {
+  return rows
+    .filter((row) => row.status !== 'pending' || new Date(row.scheduled_time).getTime() <= now)
+    .map((row) => ({
+      taken: row.status === 'taken',
+      taken_at: row.taken_time,
+      scheduled_time: row.scheduled_time,
+    }))
+}
+
 const defaultStore: SmartRemindersStore = {
   async getUserMedicationIds(clerkUserId) {
     const supabase = getSupabaseAdminClient()
@@ -183,15 +200,16 @@ const defaultStore: SmartRemindersStore = {
     const patterns: AdherencePattern[] = []
 
     for (const med of meds) {
-      const { data: logs, error: logsError } = await supabase
+      const { data: rows, error: logsError } = await supabase
         .from('medication_logs')
-        .select('taken, taken_at, scheduled_time, created_at')
+        .select('status, taken_time, scheduled_time, created_at')
         .eq('medication_id', med.id)
         .gte('created_at', sinceIso)
         .order('created_at', { ascending: true })
 
       if (logsError) throw logsError
-      if (!logs || logs.length === 0) continue
+      const logs = toDoseLogs(rows ?? [])
+      if (logs.length === 0) continue
 
       const totalDoses = logs.length
       const takenDoses = logs.filter((l) => l.taken).length
