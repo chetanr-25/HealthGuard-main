@@ -22,6 +22,7 @@ export default function MedicationsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [addMedicationOpen, setAddMedicationOpen] = useState(false)
   const [activeTab, setActiveTab] = useState("today")
+  const [savedCount, setSavedCount] = useState(0)
   
   // Smart reminders hook
   const {
@@ -151,7 +152,7 @@ export default function MedicationsPage() {
                 </TabsContent>
 
                 <TabsContent value="schedule" className="space-y-4">
-                  <ScheduleTab />
+                  <ScheduleTab key={savedCount} />
                 </TabsContent>
 
                 <TabsContent value="history" className="space-y-4">
@@ -205,7 +206,7 @@ export default function MedicationsPage() {
       </div>
 
       {/* Add Medication Modal */}
-      <AddMedicationModal open={addMedicationOpen} onOpenChange={setAddMedicationOpen} />
+      <AddMedicationModal open={addMedicationOpen} onOpenChange={setAddMedicationOpen} onSaved={() => setSavedCount((n) => n + 1)} />
 
       {/* Floating Action Menu */}
       <MedicationFloatingMenu onAddClick={() => setAddMedicationOpen(true)} />
