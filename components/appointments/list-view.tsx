@@ -7,15 +7,15 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Search, ChevronDown } from "lucide-react"
-import { AppointmentCard } from "./appointment-card"
+import { AppointmentCard, type AppointmentActions } from "./appointment-card"
 import { type Appointment, appointmentTypeLabels, isUpcoming } from "@/lib/appointments"
 
-interface ListViewProps {
+interface ListViewProps extends AppointmentActions {
   appointments: Appointment[]
   onAddClick: () => void
 }
 
-export function ListView({ appointments, onAddClick }: ListViewProps) {
+export function ListView({ appointments, onAddClick, ...actions }: ListViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [expandPast, setExpandPast] = useState(false)
 
@@ -59,7 +59,7 @@ export function ListView({ appointments, onAddClick }: ListViewProps) {
         ) : (
           <div className="space-y-4">
             {filteredUpcoming.map((appointment) => (
-              <AppointmentCard key={appointment.id} appointment={appointment} />
+              <AppointmentCard key={appointment.id} appointment={appointment} {...actions} />
             ))}
           </div>
         )}
@@ -79,7 +79,7 @@ export function ListView({ appointments, onAddClick }: ListViewProps) {
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-4 mt-4">
             {pastAppointments.map((appointment) => (
-              <AppointmentCard key={appointment.id} appointment={appointment} />
+              <AppointmentCard key={appointment.id} appointment={appointment} {...actions} />
             ))}
           </CollapsibleContent>
         </Collapsible>
