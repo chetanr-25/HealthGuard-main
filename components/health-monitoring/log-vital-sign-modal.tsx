@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Heart, Droplet, Weight, Thermometer, Activity } from "lucide-react"
 import { useVitalSigns } from "@/lib/hooks/useVitalSigns"
-import { getVitalStatus, validateReading, type VitalStatus, type VitalType } from "@/lib/vitalSigns"
+import { getVitalStatus, statusMessages, validateReading, type VitalStatus, type VitalType } from "@/lib/vitalSigns"
 
 const vitalSignTypes: { value: VitalType; label: string; icon: typeof Heart; unit: string }[] = [
   { value: 'heart_rate', label: 'Heart Rate', icon: Heart, unit: 'bpm' },
@@ -18,13 +18,6 @@ const vitalSignTypes: { value: VitalType; label: string; icon: typeof Heart; uni
   { value: 'blood_sugar', label: 'Blood Sugar', icon: Activity, unit: 'mg/dL' },
   { value: 'oxygen_saturation', label: 'Oxygen Saturation', icon: Activity, unit: '%' }
 ]
-
-const statusMessages: Record<VitalStatus, string> = {
-  normal: 'Reading saved.',
-  low: 'This reading is low. Tell your doctor or midwife about it.',
-  high: 'This reading is high. Tell your doctor or midwife about it.',
-  critical: 'This reading is critical. Contact your maternity unit or emergency services now.'
-}
 
 const emptyForm = { type: '' as VitalType | '', value: '', diastolic: '' }
 

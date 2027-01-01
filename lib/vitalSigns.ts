@@ -8,6 +8,14 @@ export type VitalType =
 
 export type VitalStatus = 'normal' | 'high' | 'low' | 'critical'
 
+/** What to tell the user after logging a reading. */
+export const statusMessages: Record<VitalStatus, string> = {
+  normal: 'Reading saved.',
+  low: 'This reading is low. Tell your doctor or midwife about it.',
+  high: 'This reading is high. Tell your doctor or midwife about it.',
+  critical: 'This reading is critical. Contact your maternity unit or emergency services now.'
+}
+
 // Wide limits that only catch typos and wrong units (e.g. °F). They are not health thresholds.
 const POSSIBLE: Record<VitalType, { min: number; max: number }> = {
   blood_pressure: { min: 40, max: 300 }, // systolic
