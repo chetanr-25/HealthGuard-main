@@ -60,26 +60,18 @@ export function useAppointments() {
 
   // Update appointment
   const updateAppointment = async (id: string, updates: AppointmentUpdate) => {
-    try {
-      setError(null)
+    // Errors go to the dialog, for the same reason as in addAppointment.
+    const { data, error } = await supabase
+      .from('appointments')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
 
-      const { data, error } = await supabase
-        .from('appointments')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single()
+    if (error) throw error
 
-      if (error) throw error
-
-      setAppointments(prev => 
-        prev.map(apt => apt.id === id ? data : apt).sort(compareByStart)
-      )
-      return data
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update appointment')
-      throw err
-    }
+    setAppointments(prev => prev.map(apt => apt.id === id ? data : apt).sort(compareByStart))
+    return data
   }
 
   // Delete appointment

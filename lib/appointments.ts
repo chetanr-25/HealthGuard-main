@@ -21,5 +21,8 @@ export const toDateKey = (date: Date) => format(date, 'yyyy-MM-dd')
 
 export const compareByStart = (a: Appointment, b: Appointment) => getStart(a).getTime() - getStart(b).getTime()
 
+export const getDirectionsUrl = (location: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
+
 export const isUpcoming = (appointment: Appointment, now = new Date()) =>
   appointment.status === 'scheduled' && getStart(appointment) >= now

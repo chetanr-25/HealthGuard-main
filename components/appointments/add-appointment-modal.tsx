@@ -8,19 +8,30 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Calendar, Clock, MapPin, FileText } from "lucide-react"
-import { appointmentTypeLabels } from "@/lib/appointments"
-import type { useAppointments } from "@/lib/hooks/useAppointments"
+import { type Appointment, appointmentTypeLabels } from "@/lib/appointments"
+import type { Inserts } from "@/lib/supabase"
 
 interface AddAppointmentModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  addAppointment: ReturnType<typeof useAppointments>["addAppointment"]
+  onSave: (values: Omit<Inserts<"appointments">, "user_id">) => Promise<unknown>
+  /** The appointment to reschedule. Leave out to add a new one. */
+  appointment?: Appointment
 }
 
 const emptyForm = { doctor: "", date: "", time: "", location: "", type: "", notes: "" }
 
-export function AddAppointmentModal({ open, onOpenChange, addAppointment }: AddAppointmentModalProps) {
-  const [form, setForm] = useState(emptyForm)
+const toForm = ({ doctor_name, date, time, location, type, notes }: Appointment): typeof emptyForm => ({
+  doctor: doctor_name,
+  date,
+  time: time.slice(0, 5), // "14:30:00" would make the time input show seconds
+  location,
+  type,
+  notes: notes ?? "",
+})
+
+export function AddAppointmentModal({ open, onOpenChange, onSave, appointment }: AddAppointmentModalProps) {
+  const [form, setForm] = useState(() => (appointment ? toForm(appointment) : emptyForm))
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -43,7 +54,7 @@ export function AddAppointmentModal({ open, onOpenChange, addAppointment }: AddA
     setIsSubmitting(true)
     setError(null)
     try {
-      await addAppointment({
+      await onSave({
         doctor_name,
         date: form.date,
         time: form.time,
@@ -54,7 +65,7 @@ export function AddAppointmentModal({ open, onOpenChange, addAppointment }: AddA
       setForm(emptyForm)
       onOpenChange(false)
     } catch (error) {
-      console.error("Error adding appointment:", error)
+      console.error("Error saving appointment:", error)
       setError("Could not save the appointment. Please try again.")
     } finally {
       setIsSubmitting(false)
@@ -65,8 +76,10 @@ export function AddAppointmentModal({ open, onOpenChange, addAppointment }: AddA
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Schedule New Appointment</DialogTitle>
-          <DialogDescription>Fill in the details to book your appointment</DialogDescription>
+          <DialogTitle>{appointment ? "Reschedule Appointment" : "Schedule New Appointment"}</DialogTitle>
+          <DialogDescription>
+            {appointment ? "Update the details of your appointment" : "Fill in the details to book your appointment"}
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -179,7 +192,9 @@ export function AddAppointmentModal({ open, onOpenChange, addAppointment }: AddA
               disabled={!isFormValid || isSubmitting}
               className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
-              {isSubmitting ? "Scheduling..." : "Schedule Appointment"}
+              {appointment
+                ? isSubmitting ? "Saving..." : "Save Changes"
+                : isSubmitting ? "Scheduling..." : "Schedule Appointment"}
             </Button>
           </div>
         </form>

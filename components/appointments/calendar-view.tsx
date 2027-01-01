@@ -5,15 +5,15 @@ import { Calendar } from "@/components/ui/calendar"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { AppointmentCard } from "./appointment-card"
+import { AppointmentCard, type AppointmentActions } from "./appointment-card"
 import { type Appointment, getStart, toDateKey } from "@/lib/appointments"
 
-interface CalendarViewProps {
+interface CalendarViewProps extends AppointmentActions {
   appointments: Appointment[]
   onAddClick: () => void
 }
 
-export function CalendarView({ appointments, onAddClick }: CalendarViewProps) {
+export function CalendarView({ appointments, onAddClick, ...actions }: CalendarViewProps) {
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [currentMonth, setCurrentMonth] = useState(new Date())
 
@@ -81,7 +81,7 @@ export function CalendarView({ appointments, onAddClick }: CalendarViewProps) {
           ) : (
             <div className="space-y-4">
               {appointmentsForDate.map((appointment) => (
-                <AppointmentCard key={appointment.id} appointment={appointment} />
+                <AppointmentCard key={appointment.id} appointment={appointment} {...actions} />
               ))}
             </div>
           )}

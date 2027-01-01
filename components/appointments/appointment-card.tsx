@@ -6,15 +6,29 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Textarea } from "@/components/ui/textarea"
 import { MapPin, Clock, Calendar, MapIcon, Stethoscope, ChevronDown, CheckCircle2, XCircle } from "lucide-react"
 import { format } from "date-fns"
-import { type Appointment, appointmentTypeLabels, getStart, isUpcoming as checkUpcoming } from "@/lib/appointments"
+import { AddAppointmentModal } from "./add-appointment-modal"
+import { AppointmentActionDialog } from "./appointment-action-dialog"
+import {
+  type Appointment,
+  appointmentTypeLabels,
+  getDirectionsUrl,
+  getStart,
+  isUpcoming as checkUpcoming,
+} from "@/lib/appointments"
+import type { useAppointments } from "@/lib/hooks/useAppointments"
 
-interface AppointmentCardProps {
+export type AppointmentActions = Pick<ReturnType<typeof useAppointments>, "updateAppointment" | "cancelAppointment">
+
+interface AppointmentCardProps extends AppointmentActions {
   appointment: Appointment
 }
 
-export function AppointmentCard({ appointment }: AppointmentCardProps) {
+export function AppointmentCard({ appointment, updateAppointment, cancelAppointment }: AppointmentCardProps) {
+  const [openDialog, setOpenDialog] = useState<"reschedule" | "cancel" | "notes" | null>(null)
+  const [notes, setNotes] = useState("")
   const [expandChecklist, setExpandChecklist] = useState(false)
   const [checkedItems, setCheckedItems] = useState<string[]>([])
 
@@ -27,6 +41,13 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
     { id: "tests", label: "Tests to request" },
     { id: "documents", label: "Documents to bring" },
   ]
+
+  const closeDialog = () => setOpenDialog(null)
+
+  const openNotes = () => {
+    setNotes(appointment.notes ?? "")
+    setOpenDialog("notes")
+  }
 
   const toggleChecklistItem = (id: string) => {
     setCheckedItems((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]))
@@ -113,29 +134,85 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <Button size="sm" variant="outline" className="gap-2 flex-1 sm:flex-none bg-transparent">
-            <MapIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Directions</span>
+          <Button asChild size="sm" variant="outline" className="gap-2 flex-1 sm:flex-none bg-transparent">
+            <a
+              href={getDirectionsUrl(appointment.location)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Directions"
+            >
+              <MapIcon className="h-4 w-4" />
+              <span className="hidden sm:inline">Directions</span>
+            </a>
           </Button>
 
           {isUpcoming && (
             <>
-              <Button size="sm" variant="outline" className="flex-1 sm:flex-none bg-transparent">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setOpenDialog("reschedule")}
+                className="flex-1 sm:flex-none bg-transparent"
+              >
                 Reschedule
               </Button>
-              <Button size="sm" variant="outline" className="flex-1 sm:flex-none bg-transparent">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setOpenDialog("cancel")}
+                className="flex-1 sm:flex-none bg-transparent"
+              >
                 Cancel
               </Button>
             </>
           )}
 
           {!isUpcoming && (
-            <Button size="sm" variant="outline" className="flex-1 sm:flex-none bg-transparent">
-              Add Notes
+            <Button size="sm" variant="outline" onClick={openNotes} className="flex-1 sm:flex-none bg-transparent">
+              {appointment.notes ? "Edit Notes" : "Add Notes"}
             </Button>
           )}
         </div>
       </div>
+
+      {openDialog === "reschedule" && (
+        <AddAppointmentModal
+          open
+          onOpenChange={closeDialog}
+          appointment={appointment}
+          onSave={(values) => updateAppointment(appointment.id, values)}
+        />
+      )}
+
+      {openDialog === "cancel" && (
+        <AppointmentActionDialog
+          title="Cancel this appointment?"
+          description={`${appointment.doctor_name}, ${format(start, "MMM d, yyyy 'at' h:mm a")}. This cannot be undone.`}
+          closeLabel="Keep Appointment"
+          actionLabel="Cancel Appointment"
+          destructive
+          onAction={() => cancelAppointment(appointment.id)}
+          onClose={closeDialog}
+        />
+      )}
+
+      {openDialog === "notes" && (
+        <AppointmentActionDialog
+          title="Appointment Notes"
+          description={`${appointment.doctor_name}, ${format(start, "MMM d, yyyy")}`}
+          closeLabel="Close"
+          actionLabel="Save Notes"
+          onAction={() => updateAppointment(appointment.id, { notes: notes.trim() || null })}
+          onClose={closeDialog}
+        >
+          <Textarea
+            aria-label="Notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="min-h-24"
+          />
+        </AppointmentActionDialog>
+      )}
     </Card>
   )
 }

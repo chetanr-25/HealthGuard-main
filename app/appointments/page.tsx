@@ -19,7 +19,8 @@ export default function AppointmentsPage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showReminders, setShowReminders] = useState(false)
   // Called once here so the form and both views share the same appointments.
-  const { appointments, loading, error, addAppointment, refetch } = useAppointments()
+  const { appointments, loading, error, addAppointment, updateAppointment, cancelAppointment, refetch } =
+    useAppointments()
 
   return (
     <div className="flex h-screen bg-background">
@@ -87,11 +88,21 @@ export default function AppointmentsPage() {
               ) : (
                 <>
                   <TabsContent value="calendar" className="mt-6">
-                    <CalendarView appointments={appointments} onAddClick={() => setShowAddModal(true)} />
+                    <CalendarView
+                      appointments={appointments}
+                      onAddClick={() => setShowAddModal(true)}
+                      updateAppointment={updateAppointment}
+                      cancelAppointment={cancelAppointment}
+                    />
                   </TabsContent>
 
                   <TabsContent value="list" className="mt-6">
-                    <ListView appointments={appointments} onAddClick={() => setShowAddModal(true)} />
+                    <ListView
+                      appointments={appointments}
+                      onAddClick={() => setShowAddModal(true)}
+                      updateAppointment={updateAppointment}
+                      cancelAppointment={cancelAppointment}
+                    />
                   </TabsContent>
                 </>
               )}
@@ -104,7 +115,7 @@ export default function AppointmentsPage() {
       {showReminders && <RemindersPanel onClose={() => setShowReminders(false)} />}
 
       {/* Add Appointment Modal */}
-      <AddAppointmentModal open={showAddModal} onOpenChange={setShowAddModal} addAppointment={addAppointment} />
+      <AddAppointmentModal open={showAddModal} onOpenChange={setShowAddModal} onSave={addAppointment} />
     </div>
   )
 }
