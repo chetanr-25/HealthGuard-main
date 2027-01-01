@@ -57,7 +57,6 @@ export function useVitalSigns() {
       setVitalSigns(prev => [data, ...prev])
       return data
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add vital sign')
       throw err
     }
   }

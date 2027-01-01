@@ -1,104 +1,136 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { TrendingDown, Activity, Droplet, Weight, Heart } from "lucide-react"
+import { Droplet, Weight, Heart, AlertCircle, RefreshCw } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { LineChart, Line, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { HealthStatsModal } from "./health-stats-modal"
 import { useVitalSigns } from "@/lib/hooks/useVitalSigns"
+import {
+  buildChartData,
+  filterAndSortVitalSigns,
+  formatDashboardStatValue,
+  getLatestDashboardReading,
+  getStatusDisplay,
+  type DashboardStatType,
+} from "@/lib/healthStats"
 
 export function HealthStatsGrid() {
-  const [selectedStat, setSelectedStat] = useState<"heart-rate" | "blood-pressure" | "weight" | "baby-activity" | null>(
-    null,
+  const [selectedStat, setSelectedStat] = useState<DashboardStatType | null>(null)
+
+  const { vitalSigns, loading, error, addVitalSign, refetch } = useVitalSigns()
+
+  const latestHeartRate = useMemo(
+    () => getLatestDashboardReading(vitalSigns, "heart-rate"),
+    [vitalSigns]
   )
-  
-  const { vitalSigns, loading, getLatestVitalSign, getVitalSignsByType } = useVitalSigns()
+  const latestBloodPressure = useMemo(
+    () => getLatestDashboardReading(vitalSigns, "blood-pressure"),
+    [vitalSigns]
+  )
+  const latestWeight = useMemo(
+    () => getLatestDashboardReading(vitalSigns, "weight"),
+    [vitalSigns]
+  )
 
-  // Get latest vital signs
-  const latestHeartRate = getLatestVitalSign('heart_rate')
-  const latestBloodPressure = getLatestVitalSign('blood_pressure')
-  const latestWeight = getLatestVitalSign('weight')
-  const latestBabyActivity = getLatestVitalSign('oxygen_saturation') // Using oxygen saturation as proxy for baby activity
-
-  // Generate chart data for heart rate (last 7 days)
   const heartRateData = useMemo(() => {
-    const heartRateSigns = getVitalSignsByType('heart_rate')
-    const last7Days = heartRateSigns.slice(0, 7).reverse()
-    
-    return last7Days.map((sign, index) => ({
-      time: new Date(sign.timestamp).toLocaleDateString('en-US', { weekday: 'short' }),
-      value: sign.value
+    const recent = filterAndSortVitalSigns(vitalSigns, "heart-rate", {
+      timeframe: "7d",
+      order: "asc",
+    }).slice(-7)
+    return buildChartData(recent, "weekday").map((point) => ({
+      time: point.date,
+      value: point.value,
     }))
-  }, [getVitalSignsByType])
+  }, [vitalSigns])
 
-  // Get status color and text based on vital sign status
-  const getStatusInfo = (status: string) => {
-    switch (status) {
-      case 'normal':
-        return { color: 'text-success', text: 'Normal' }
-      case 'elevated':
-        return { color: 'text-warning', text: 'Elevated' }
-      case 'high':
-        return { color: 'text-error', text: 'High' }
-      case 'low':
-        return { color: 'text-warning', text: 'Low' }
-      case 'critical':
-        return { color: 'text-error', text: 'Critical' }
-      default:
-        return { color: 'text-muted-foreground', text: 'Unknown' }
-    }
-  }
+  const heartRateStatus = loading
+    ? { color: "text-muted-foreground", text: "Loading..." }
+    : latestHeartRate
+      ? getStatusDisplay(latestHeartRate.status)
+      : { color: "text-muted-foreground", text: "No readings yet" }
 
-  const StatCard = ({ title, value, unit, icon: Icon, status, chart, onClick }: any) => (
-    <Card
-      onClick={onClick}
-      className="hover:shadow-lg transition-all cursor-pointer hover:border-primary/50 hover:scale-105 duration-200"
-    >
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium">{title}</CardTitle>
-          <Icon className="h-4 w-4 text-error" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <div>
-            <div className="text-2xl font-bold text-foreground">{value}</div>
-            <p className="text-xs text-muted-foreground">{unit}</p>
-          </div>
-          {chart && (
-            <div className="h-12">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="value" stroke="#4FD1C5" dot={false} strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-success">{status}</span>
-            <span className="text-xs text-muted-foreground">Click to view details</span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
+  const bloodPressureStatus = loading
+    ? { color: "text-muted-foreground", text: "Loading..." }
+    : latestBloodPressure
+      ? getStatusDisplay(latestBloodPressure.status)
+      : { color: "text-muted-foreground", text: "No readings yet" }
+
+  const weightStatus = loading
+    ? { color: "text-muted-foreground", text: "Loading..." }
+    : latestWeight
+      ? getStatusDisplay(latestWeight.status)
+      : { color: "text-muted-foreground", text: "No readings yet" }
 
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {error && !loading && (
+        <div
+          role="alert"
+          className="mb-4 flex items-center justify-between gap-4 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Could not load vital signs: {error}</span>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => void refetch()} className="gap-1.5">
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {!loading && !error && vitalSigns.length === 0 && (
+        <div className="mb-4 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          No vital signs recorded yet. Click any card below to log your first reading.
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {/* Heart Rate Card */}
-        <StatCard
-          title="Heart Rate"
-          value={loading ? "..." : latestHeartRate?.value?.toString() || "N/A"}
-          unit="bpm"
-          icon={Heart}
-          status={loading ? "Loading..." : getStatusInfo(latestHeartRate?.status || 'normal').text}
-          chart={heartRateData.length > 0 ? heartRateData : undefined}
+        <Card
           onClick={() => setSelectedStat("heart-rate")}
-        />
+          className="hover:shadow-lg transition-all cursor-pointer hover:border-primary/50 hover:scale-105 duration-200"
+        >
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium">Heart Rate</CardTitle>
+              <Heart className="h-4 w-4 text-error" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <div className="text-2xl font-bold text-foreground">
+                  {loading
+                    ? "..."
+                    : latestHeartRate
+                      ? formatDashboardStatValue("heart-rate", latestHeartRate)
+                      : "N/A"}
+                </div>
+                <p className="text-xs text-muted-foreground">bpm</p>
+              </div>
+              {heartRateData.length > 0 && (
+                <div className="h-12">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={heartRateData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="value" stroke="#4FD1C5" dot={false} strokeWidth={2} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-medium ${heartRateStatus.color}`}>
+                  {heartRateStatus.text}
+                </span>
+                <span className="text-xs text-muted-foreground">Click to view details</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Blood Pressure Card */}
         <Card
@@ -118,18 +150,17 @@ export function HealthStatsGrid() {
                   {loading
                     ? "..."
                     : latestBloodPressure
-                      ? `${latestBloodPressure.value}/${latestBloodPressure.diastolic ?? "—"}`
+                      ? formatDashboardStatValue("blood-pressure", latestBloodPressure)
                       : "N/A"}
                 </div>
                 <p className="text-xs text-muted-foreground">mmHg</p>
               </div>
-              <div className="flex items-center gap-2">
-                <TrendingDown className="h-4 w-4 text-success" />
-                <span className={`text-xs ${getStatusInfo(latestBloodPressure?.status || 'normal').color}`}>
-                  {loading ? "Loading..." : getStatusInfo(latestBloodPressure?.status || 'normal').text}
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-medium ${bloodPressureStatus.color}`}>
+                  {bloodPressureStatus.text}
                 </span>
+                <span className="text-xs text-muted-foreground">Click to view details</span>
               </div>
-              <p className="text-xs text-muted-foreground">Click to view details</p>
             </div>
           </CardContent>
         </Card>
@@ -149,57 +180,35 @@ export function HealthStatsGrid() {
             <div className="space-y-4">
               <div>
                 <div className="text-2xl font-bold text-foreground">
-                  {loading ? "..." : latestWeight?.value?.toString() || "N/A"}
+                  {loading
+                    ? "..."
+                    : latestWeight
+                      ? formatDashboardStatValue("weight", latestWeight)
+                      : "N/A"}
                 </div>
                 <p className="text-xs text-muted-foreground">kg</p>
               </div>
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs">
-                  <span className={`${getStatusInfo(latestWeight?.status || 'normal').color}`}>
-                    {loading ? "Loading..." : getStatusInfo(latestWeight?.status || 'normal').text}
-                  </span>
-                </div>
-                <div className="w-full bg-muted rounded-full h-2">
-                  <div className="bg-primary h-2 rounded-full" style={{ width: "65%" }} />
-                </div>
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-medium ${weightStatus.color}`}>
+                  {weightStatus.text}
+                </span>
+                <span className="text-xs text-muted-foreground">Click to view details</span>
               </div>
-              <p className="text-xs text-muted-foreground">Click to view details</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Baby Activity Card */}
-        <Card
-          onClick={() => setSelectedStat("baby-activity")}
-          className="hover:shadow-lg transition-all cursor-pointer hover:border-primary/50 hover:scale-105 duration-200"
-        >
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Baby Activity</CardTitle>
-              <Activity className="h-4 w-4 text-primary" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div>
-                <div className="text-2xl font-bold text-foreground">
-                  {loading ? "..." : latestBabyActivity?.value?.toString() || "N/A"}
-                </div>
-                <p className="text-xs text-muted-foreground">oxygen level</p>
-              </div>
-              <div className="space-y-2 text-xs">
-                <p className={`${getStatusInfo(latestBabyActivity?.status || 'normal').color}`}>
-                  {loading ? "Loading..." : getStatusInfo(latestBabyActivity?.status || 'normal').text}
-                </p>
-                <p className="text-muted-foreground">Target: 95%+ oxygen</p>
-              </div>
-              <p className="text-xs text-muted-foreground">Click to view details</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <HealthStatsModal isOpen={selectedStat !== null} onClose={() => setSelectedStat(null)} statType={selectedStat} />
+      <HealthStatsModal
+        isOpen={selectedStat !== null}
+        onClose={() => setSelectedStat(null)}
+        statType={selectedStat}
+        vitalSigns={vitalSigns}
+        loading={loading}
+        error={error}
+        onAddVitalSign={addVitalSign}
+        onRetry={refetch}
+      />
     </>
   )
 }
