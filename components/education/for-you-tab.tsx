@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -9,12 +10,17 @@ import { Progress } from "@/components/ui/progress"
 import { Bookmark, Play, Clock, Eye, ChevronRight } from "lucide-react"
 import { ArticleDetailModal } from "./article-detail-modal"
 import { VideoPlayerModal } from "./video-player-modal"
+import { useUserProfile } from "@/lib/hooks/useUserProfile"
 
 interface ForYouTabProps {
   searchQuery: string
 }
 
 export function ForYouTab({ searchQuery }: ForYouTabProps) {
+  const { profile, loading, getCurrentPregnancyWeek } = useUserProfile()
+  const currentWeek = getCurrentPregnancyWeek()
+  const clampedWeek = currentWeek !== null ? Math.max(0, Math.min(40, currentWeek)) : null
+  const weekProgressPct = clampedWeek !== null ? Math.round((clampedWeek / 40) * 1000) / 10 : 0
   const [selectedArticle, setSelectedArticle] = useState<any>(null)
   const [selectedVideo, setSelectedVideo] = useState<any>(null)
   const [bookmarkedArticles, setBookmarkedArticles] = useState<string[]>([])
@@ -186,22 +192,38 @@ export function ForYouTab({ searchQuery }: ForYouTabProps) {
         <div className="flex flex-col md:flex-row gap-6">
           <img
             src="/week-24-pregnancy-development.jpg"
-            alt="Week 24 learning"
+            alt={currentWeek !== null ? `Week ${currentWeek} learning` : "Pregnancy learning"}
             className="w-full md:w-48 h-40 md:h-48 rounded-lg object-cover"
           />
           <div className="flex-1">
-            <Badge className="mb-3 bg-primary text-primary-foreground">Week 24</Badge>
-            <h2 className="text-2xl font-bold text-foreground mb-2">Your Learning This Week</h2>
+            <Badge className="mb-3 bg-primary text-primary-foreground">
+              {currentWeek !== null ? `Week ${currentWeek}` : loading ? "Loading..." : "Due date not set"}
+            </Badge>
+            <h2 className="text-2xl font-bold text-foreground mb-2">
+              {currentWeek !== null ? "Your Learning This Week" : "Your Pregnancy Learning Path"}
+            </h2>
             <p className="text-muted-foreground mb-4">
-              Discover what\'s happening with your baby this week and learn important tips for your health and wellness.
+              {!loading && !profile?.dueDate
+                ? "Add your due date in Settings to tailor this learning path to your current week."
+                : "Discover what's happening with your baby this week and learn important tips for your health and wellness."}
             </p>
-            <div className="space-y-3 mb-6">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Progress: 15 of 40 weeks completed</span>
-                <span className="font-semibold text-primary">37.5%</span>
+            {clampedWeek !== null ? (
+              <div className="space-y-3 mb-6">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Progress: {clampedWeek} of 40 weeks completed</span>
+                  <span className="font-semibold text-primary">{weekProgressPct}%</span>
+                </div>
+                <Progress value={weekProgressPct} className="h-2" />
               </div>
-              <Progress value={37.5} className="h-2" />
-            </div>
+            ) : (
+              !loading && (
+                <div className="mb-6">
+                  <Button variant="outline" size="sm" asChild className="bg-transparent">
+                    <Link href="/settings">Set Due Date</Link>
+                  </Button>
+                </div>
+              )
+            )}
             <div className="flex gap-3">
               <Button className="bg-primary hover:bg-primary-dark text-primary-foreground">Start Learning</Button>
               <Button variant="outline">5 min read</Button>

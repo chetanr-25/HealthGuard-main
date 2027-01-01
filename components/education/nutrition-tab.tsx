@@ -1,11 +1,15 @@
 "use client"
 
+import Link from "next/link"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
+import { useUserProfile } from "@/lib/hooks/useUserProfile"
 
 export function NutritionTab() {
+  const { profile, loading, getCurrentPregnancyWeek } = useUserProfile()
+  const currentWeek = getCurrentPregnancyWeek()
   const [supplements, setSupplements] = useState({
     prenatal: false,
     iron: false,
@@ -35,11 +39,21 @@ export function NutritionTab() {
     <div className="space-y-8">
       {/* Hero Card */}
       <Card className="bg-gradient-to-r from-primary/10 to-secondary/10 border-primary/20 p-6">
-        <h3 className="text-2xl font-bold text-foreground mb-2">Nutrition Guide for Week 24</h3>
+        <h3 className="text-2xl font-bold text-foreground mb-2">
+          {currentWeek !== null ? `Nutrition Guide for Week ${currentWeek}` : "Pregnancy Nutrition Guide"}
+        </h3>
         <p className="text-muted-foreground mb-4">
-          Proper nutrition is crucial for your baby's development. Focus on nutrient-dense foods and stay hydrated.
+          {!loading && !profile?.dueDate
+            ? "Add your due date in Settings to personalize this guide to your current pregnancy week."
+            : "Proper nutrition is crucial for your baby's development. Focus on nutrient-dense foods and stay hydrated."}
         </p>
-        <Button className="bg-primary hover:bg-primary-dark text-primary-foreground">View Meal Plans</Button>
+        {!loading && !profile?.dueDate ? (
+          <Button variant="outline" asChild className="bg-transparent">
+            <Link href="/settings">Set Due Date</Link>
+          </Button>
+        ) : (
+          <Button className="bg-primary hover:bg-primary-dark text-primary-foreground">View Meal Plans</Button>
+        )}
       </Card>
 
       {/* Foods to Eat */}

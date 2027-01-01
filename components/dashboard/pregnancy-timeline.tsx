@@ -1,18 +1,19 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { ChevronRight } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useUserProfile } from "@/lib/hooks/useUserProfile"
 
-const timelineData = [
+const timelineMilestones = [
   { week: 20, size: "Banana", milestone: "Anatomy scan", summary: "Detailed ultrasound to check baby's development" },
   { week: 22, size: "Papaya", milestone: "Hearing develops", summary: "Baby can now hear sounds from outside" },
   {
     week: 24,
     size: "Corn",
-    milestone: "Current week",
-    current: true,
+    milestone: "Viability milestone",
     summary: "Viability milestone - baby can survive outside with medical support",
   },
   { week: 26, size: "Eggplant", milestone: "Eyes open", summary: "Baby's eyes begin to open and respond to light" },
@@ -48,7 +49,7 @@ function WeekDetailModal({ week, milestone, summary }: WeekDetailProps) {
           </div>
           <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
             <p className="text-sm text-foreground">
-              You are currently at <span className="font-semibold">Week {week}</span> of your pregnancy journey.
+              Viewing milestone details for <span className="font-semibold">Week {week}</span>.
             </p>
           </div>
         </CardContent>
@@ -58,8 +59,15 @@ function WeekDetailModal({ week, milestone, summary }: WeekDetailProps) {
 }
 
 export function PregnancyTimeline() {
+  const { profile, loading, getCurrentPregnancyWeek } = useUserProfile()
+  const currentWeek = getCurrentPregnancyWeek()
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
   const [hoveredWeek, setHoveredWeek] = useState<number | null>(null)
+
+  const timelineData = timelineMilestones.map((item) => ({
+    ...item,
+    current: currentWeek !== null && Math.abs(item.week - currentWeek) <= 1,
+  }))
 
   return (
     <>
@@ -67,10 +75,20 @@ export function PregnancyTimeline() {
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <span>Pregnancy Timeline</span>
-            <span className="text-sm font-normal text-muted-foreground">Week 24 of 40</span>
+            <span className="text-sm font-normal text-muted-foreground">
+              {currentWeek !== null ? `Week ${currentWeek} of 40` : loading ? "Loading..." : "Due date not set"}
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {!loading && !profile?.dueDate && (
+            <div className="mb-4 p-3 rounded-lg border border-primary/20 bg-primary/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+              <span className="text-foreground">Set your due date in Settings to highlight your current week.</span>
+              <Button variant="outline" size="sm" asChild className="bg-transparent shrink-0">
+                <Link href="/settings">Set Due Date</Link>
+              </Button>
+            </div>
+          )}
           <div className="overflow-x-auto pb-4 scroll-smooth">
             <div className="flex gap-4 min-w-max snap-x snap-mandatory">
               {timelineData.map((item) => (
@@ -120,9 +138,11 @@ export function PregnancyTimeline() {
             </div>
           </div>
 
-          <Button variant="outline" className="w-full mt-4 gap-2 bg-transparent">
-            View Full Timeline
-            <ChevronRight className="h-4 w-4" />
+          <Button variant="outline" className="w-full mt-4 gap-2 bg-transparent" asChild>
+            <Link href="/pregnancy-timeline">
+              View Full Timeline
+              <ChevronRight className="h-4 w-4" />
+            </Link>
           </Button>
         </CardContent>
       </Card>
